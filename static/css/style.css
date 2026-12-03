@@ -1,0 +1,52 @@
+:root {
+  --espresso-dark: #2c1810;
+  --accent-caramel: #c88a4b;
+  --cream-bg: #faf7f2;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--cream-bg);
+  color: #2b2b2b;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+h1, h2, h3, .navbar-brand {
+  font-family: 'Playfair Display', serif;
+}
+
+.hero-section {
+  background: linear-gradient(rgba(44, 24, 16, 0.78), rgba(44, 24, 16, 0.85)),
+              url('https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1400') center/cover no-repeat;
+  color: #fff;
+  padding: 95px 0;
+}
+
+.cafe-card {
+  border-radius: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cafe-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08) !important;
+}
+
+.btn-cafe {
+  background-color: var(--espresso-dark);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+}
+
+.btn-cafe:hover {
+  background-color: var(--accent-caramel);
+  color: #fff;
+}
+
+footer {
+  background-color: var(--espresso-dark);
+  color: #ddd;
+}

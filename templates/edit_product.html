@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Edit Product #{{ product.id }} | Vache Café{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card cafe-card shadow-sm p-4 border-0">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold mb-0">Edit Product #{{ product.id }}</h4>
+          <a href="{{ url_for('super_admin_dashboard' if session.get('role') == 'super_admin' else 'vendor_dashboard') }}" class="btn btn-sm btn-outline-secondary">Back</a>
+        </div>
+        <hr>
+
+        <form method="POST" enctype="multipart/form-data" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Product Name *</label>
+            <input type="text" name="name" class="form-control" value="{{ product.name }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Price (₹) *</label>
+            <input type="number" step="0.01" name="price" class="form-control" value="{{ product.price }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Stock Quantity *</label>
+            <input type="number" name="quantity" class="form-control" value="{{ product.quantity }}" required>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Category *</label>
+            <input type="text" name="category" class="form-control" value="{{ product.category }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Sub-Category *</label>
+            <input type="text" name="sub_category" class="form-control" value="{{ product.sub_category }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Sub-Sub-Category</label>
+            <input type="text" name="sub_sub_category" class="form-control" value="{{ product.sub_sub_category }}">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Product Sizes</label>
+            <input type="text" name="sizes" class="form-control" value="{{ product.sizes }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Key Features</label>
+            <input type="text" name="features" class="form-control" value="{{ product.features }}">
+          </div>
+
+          {% if session.get('role') == 'super_admin' %}
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="featured" id="featEdit" {% if product.featured %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="featEdit">Feature on Home Page</label>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Upload Additional Images</label>
+            <input type="file" name="image_files" class="form-control" accept="image/*" multiple>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Existing Image URLs (Comma-separated)</label>
+            <textarea name="image_url" class="form-control" rows="2">{{ product.image_url }}</textarea>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Upload New Product Video</label>
+            <input type="file" name="video_file" class="form-control" accept="video/*">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Current Video URL / Path</label>
+            <input type="text" name="video_url" class="form-control" value="{{ product.video_url }}">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Description</label>
+            <textarea name="description" class="form-control" rows="3">{{ product.description }}</textarea>
+          </div>
+
+          <div class="col-12 text-end mt-3">
+            <button type="submit" class="btn btn-success px-4">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

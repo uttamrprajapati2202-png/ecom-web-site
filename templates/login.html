@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}{{ login_title or 'Login' }} | Vache Café{% endblock %}
+
+{% block content %}
+<div class="container my-5 py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card cafe-card shadow p-4 border-0">
+        <div class="text-center mb-4">
+          <div class="fs-1">🔐</div>
+          <h3 class="fw-bold">{{ login_title or 'Admin & Vendor Portal' }}</h3>
+          <p class="text-muted small">Sessions expire automatically after 24 hours</p>
+        </div>
+
+        <form method="POST" action="{{ post_url or url_for('admin_login') }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <input type="text" name="username" class="form-control" placeholder="Enter your username" required autofocus>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-cafe w-100 py-2 fw-semibold">Sign In</button>
+        </form>
+
+        <div class="text-center mt-3 pt-3 border-top small">
+          <a href="{{ url_for('vendor_login') }}" class="text-decoration-none me-3">Vendor Login</a> |
+          <a href="{{ url_for('admin_login') }}" class="text-decoration-none ms-3">Master Admin Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

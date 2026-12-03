@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Vache Café | Artisan Roasters & Marketplace{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center">
+  <div class="container">
+    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill text-uppercase fw-semibold mb-3">Welcome to Vache Café</span>
+    <h1 class="display-4 fw-bold mb-3">Fresh Roasts & Artisan Delights</h1>
+    <p class="lead mb-4 mx-auto" style="max-width: 650px;">
+      Explore curated coffees, freshly baked pastries, and partner shop specialties delivered straight to your doorstep.
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+      <a href="{{ url_for('product_listing') }}" class="btn btn-cafe px-4 py-2">Explore All Products</a>
+      <a href="{{ url_for('categories_page') }}" class="btn btn-outline-light rounded-pill px-4 py-2">Browse Categories</a>
+    </div>
+  </div>
+</div>
+
+<div class="container my-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Shop by Category</h2>
+      <p class="text-muted mb-0">Drill down through Categories, Sub-Categories & Sub-Sub-Categories</p>
+    </div>
+    <a href="{{ url_for('categories_page') }}" class="text-decoration-none fw-semibold" style="color: var(--accent-caramel);">View All &rarr;</a>
+  </div>
+
+  <div class="row g-3">
+    {% for cat in categories %}
+      <div class="col-6 col-md-3">
+        <a href="{{ url_for('categories_page', category=cat) }}" class="text-decoration-none">
+          <div class="card cafe-card p-4 text-center border-0 shadow-sm h-100">
+            <div class="fs-1 mb-2">☕</div>
+            <h5 class="fw-bold text-dark mb-1">{{ cat }}</h5>
+            <span class="text-muted small">Explore Sub-Categories</span>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="container my-5 py-3">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Featured Specials</h2>
+      <p class="text-muted mb-0">Handpicked favorites from our partner shops</p>
+    </div>
+    <a href="{{ url_for('product_listing') }}" class="text-decoration-none fw-semibold" style="color: var(--accent-caramel);">Full Product List &rarr;</a>
+  </div>
+
+  <div class="row g-4">
+    {% for product in featured_products %}
+      {% set raw_img = product.image_url.split(',')[0].strip() if product.image_url else '' %}
+      {% set display_img = raw_img if raw_img else 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=600' %}
+      <div class="col-md-6 col-lg-3">
+        <div class="card cafe-card h-100 shadow-sm border-0 d-flex flex-column">
+          <div class="overflow-hidden" style="height: 210px;">
+            <img src="{{ display_img }}" class="w-100 h-100" alt="{{ product.name }}" style="object-fit: cover;">
+          </div>
+          <div class="card-body d-flex flex-column p-3">
+            <span class="badge bg-light text-secondary border align-self-start mb-2 rounded-pill px-2 py-1 small">
+              {{ product.category }}
+            </span>
+            <h5 class="card-title fw-bold text-dark mb-1 fs-6 text-truncate">{{ product.name }}</h5>
+            <p class="card-text text-muted small flex-grow-1 mb-3">{{ product.description[:75] }}{% if product.description|length > 75 %}...{% endif %}</p>
+            <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+              <span class="fs-5 fw-bold text-success">₹{{ "%.2f"|format(product.price) }}</span>
+              <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-sm btn-cafe px-3">View Details</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

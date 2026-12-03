@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Categories | Vache Café{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('categories_page') }}" class="text-decoration-none">Categories</a></li>
+      {% if current_category %}
+        <li class="breadcrumb-item"><a href="{{ url_for('categories_page', category=current_category) }}" class="text-decoration-none">{{ current_category }}</a></li>
+      {% endif %}
+      {% if current_sub_category %}
+        <li class="breadcrumb-item active">{{ current_sub_category }}</li>
+      {% endif %}
+    </ol>
+  </nav>
+
+  <h2 class="fw-bold mb-4">
+    {% if level == 'category' %}All Categories
+    {% elif level == 'sub_category' %}{{ current_category }} &mdash; Sub-Categories
+    {% else %}{{ current_sub_category }} &mdash; Sub-Sub-Categories{% endif %}
+  </h2>
+
+  <div class="row g-4">
+    {% for item in items %}
+      <div class="col-md-6 col-lg-3">
+        <div class="card cafe-card h-100 shadow-sm border-0">
+          <img src="{{ item.image }}" class="card-img-top" alt="{{ item.name }}" style="height: 200px; object-fit: cover;">
+          <div class="card-body text-center p-4">
+            <h5 class="fw-bold mb-1">{{ item.name }}</h5>
+            <p class="text-muted small mb-3">{{ item.count }} items available</p>
+            <a href="{{ item.link }}" class="btn btn-cafe w-100">Explore</a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12"><div class="alert alert-light border text-center py-4">No categories available yet.</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

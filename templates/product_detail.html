@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} | Vache Café{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="row g-5">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm p-2 mb-3">
+        <img id="mainProductImg" src="{{ product.gallery_images[0] }}" class="img-fluid rounded w-100" style="max-height: 430px; object-fit: cover;">
+      </div>
+
+      {% if product.gallery_images|length > 1 %}
+        <div class="d-flex gap-2 mb-4 overflow-auto">
+          {% for img in product.gallery_images %}
+            <img src="{{ img }}" onclick="document.getElementById('mainProductImg').src=this.src"
+                 class="rounded border" style="width: 72px; height: 72px; object-fit: cover; cursor: pointer;">
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if product.video_url %}
+        <div class="card border-0 shadow-sm p-3 mt-3">
+          <h6 class="fw-bold mb-2"><i class="bi bi-play-circle me-1 text-warning"></i>Product Video</h6>
+          <video controls class="w-100 rounded" style="max-height: 300px;">
+            <source src="{{ product.video_url }}">
+          </video>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-6">
+      <div class="mb-2">
+        <span class="badge bg-warning text-dark">
+          {{ product.category }}
+          {% if product.sub_category %} / {{ product.sub_category }}{% endif %}
+          {% if product.sub_sub_category %} / {{ product.sub_sub_category }}{% endif %}
+        </span>
+      </div>
+
+      <h2 class="fw-bold mb-1">{{ product.name }}</h2>
+      <p class="text-muted small mb-3">Sold by: <strong>{{ product.shop_name }}</strong> ({{ product.vendor_id }})</p>
+      <h3 class="text-success fw-bold mb-3">₹{{ "%.2f"|format(product.price) }}</h3>
+
+      <p class="text-secondary">{{ product.description }}</p>
+
+      {% if product.features_list %}
+        <div class="my-3 p-3 bg-white rounded border">
+          <h6 class="fw-bold mb-2">Key Product Features</h6>
+          <ul class="small mb-0">
+            {% for feat in product.features_list %}
+              <li>{{ feat }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <div class="my-3">
+        <strong>Stock Status: </strong>
+        {% if product.quantity > 0 %}
+          <span class="badge bg-success">In Stock ({{ product.quantity }} units available)</span>
+        {% else %}
+          <span class="badge bg-danger">Out of Stock</span>
+        {% endif %}
+      </div>
+
+      {% if product.quantity > 0 %}
+        <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}" class="mt-4 p-4 bg-white rounded shadow-sm border">
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold small">Select Product Size / Option</label>
+              <select name="size" class="form-select">
+                {% for s in product.sizes_list %}
+                  <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold small">Quantity</label>
+              <input type="number" name="quantity" value="1" min="1" max="{{ product.quantity }}" class="form-control">
+            </div>
+            <div class="col-12 mt-3">
+              <button type="submit" class="btn btn-cafe btn-lg w-100">
+                <i class="bi bi-bag-plus me-2"></i>Add to Cart
+              </button>
+            </div>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if related %}
+    <hr class="my-5">
+    <h4 class="fw-bold mb-4">Related Products</h4>
+    <div class="row g-4">
+      {% for r in related %}
+        {% set r_img = r.image_url.split(',')[0].strip() if r.image_url else 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=600' %}
+        <div class="col-md-3">
+          <div class="card cafe-card h-100 border-0 shadow-sm">
+            <img src="{{ r_img }}" class="card-img-top" style="height: 170px; object-fit: cover;">
+            <div class="card-body">
+              <h6 class="fw-bold text-truncate">{{ r.name }}</h6>
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="fw-bold text-success">₹{{ "%.2f"|format(r.price) }}</span>
+                <a href="{{ url_for('product_detail', product_id=r.id) }}" class="btn btn-sm btn-outline-dark">View</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

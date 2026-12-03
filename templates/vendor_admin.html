@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}{{ shop_name }} | Vendor Dashboard{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-0">{{ shop_name }} <span class="badge bg-warning text-dark fs-6">{{ vendor_id }}</span></h2>
+      <small class="text-muted">Isolated Vendor Workspace &bull; Session automatically expires after 24 hours</small>
+    </div>
+    <a href="{{ url_for('admin_logout') }}" class="btn btn-sm btn-danger">Logout</a>
+  </div>
+
+  <!-- Add New Product Form -->
+  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-success"></i>Add New Product</h5>
+    <form method="POST" action="{{ url_for('add_product') }}" enctype="multipart/form-data" class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Product Name *</label>
+        <input type="text" name="name" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Price (₹) *</label>
+        <input type="number" step="0.01" name="price" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Product Quantity (Stock) *</label>
+        <input type="number" name="quantity" class="form-control" value="10" required>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Category *</label>
+        <input type="text" name="category" class="form-control" placeholder="e.g. Beverages" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Sub-Category *</label>
+        <input type="text" name="sub_category" class="form-control" placeholder="e.g. Hot Coffee" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Sub-Sub-Category</label>
+        <input type="text" name="sub_sub_category" class="form-control" placeholder="e.g. Espresso">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Product Sizes (Comma-separated)</label>
+        <input type="text" name="sizes" class="form-control" placeholder="Small, Medium, Large">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Product Features (Pipe | or comma separated)</label>
+        <input type="text" name="features" class="form-control" placeholder="100% Organic | Freshly Roasted">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Upload Images (Multiple Allowed)</label>
+        <input type="file" name="image_files" class="form-control" accept="image/*" multiple>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Upload Product Video (MP4/WebM)</label>
+        <input type="file" name="video_file" class="form-control" accept="video/*">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label small fw-semibold">Product Description</label>
+        <textarea name="description" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div class="col-12">
+        <button type="submit" class="btn btn-cafe px-4">Save Product</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Vendor's Own Products -->
+  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
+    <h5 class="fw-bold mb-3">Your Shop Products ({{ products|length }})</h5>
+    <div class="table-responsive">
+      <table class="table align-middle small">
+        <thead class="table-light">
+          <tr>
+            <th>ID</th>
+            <th>Product Name</th>
+            <th>Category Hierarchy</th>
+            <th>Sizes</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td>#{{ p.id }}</td>
+              <td class="fw-semibold">{{ p.name }}</td>
+              <td>{{ p.category }} &rsaquo; {{ p.sub_category }} &rsaquo; {{ p.sub_sub_category }}</td>
+              <td>{{ p.sizes }}</td>
+              <td>₹{{ "%.2f"|format(p.price) }}</td>
+              <td>{{ p.quantity }}</td>
+              <td class="d-flex gap-1">
+                <a href="{{ url_for('edit_product', product_id=p.id) }}" class="btn btn-sm btn-primary">Edit</a>
+                <form method="POST" action="{{ url_for('delete_product', product_id=p.id) }}">
+                  <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this product?')">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-3">No products added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Vendor's Own Orders -->
+  <div class="card cafe-card p-4 shadow-sm border-0">
+    <h5 class="fw-bold mb-3">Orders Received For Your Shop ({{ orders|length }})</h5>
+    <div class="table-responsive">
+      <table class="table table-bordered small align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Order #</th>
+            <th>Date</th>
+            <th>Customer & Mobile</th>
+            <th>Delivery Address</th>
+            <th>Product & Size</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td class="fw-bold">#{{ o.order_id }}</td>
+              <td>{{ o.order_date }}</td>
+              <td>{{ o.customer_name }}<br><span class="text-muted">{{ o.customer_phone }}</span></td>
+              <td>{{ o.customer_address }}</td>
+              <td>{{ o.product_name }} ({{ o.size }})</td>
+              <td>{{ o.quantity }}</td>
+              <td class="fw-bold">₹{{ "%.2f"|format(o.subtotal) }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('update_order_status', order_id=o.order_id, product_id=o.product_id) }}" class="d-flex gap-1">
+                  <select name="status" class="form-select form-select-sm">
+                    {% for st in ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'] %}
+                      <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-dark">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-3">No orders placed for your shop yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% block title %}Super Admin Dashboard | Vache Café{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-0">Super Admin Master Control</h2>
+      <small class="text-muted">Full Marketplace Analytics, Logs & Vendor Management &bull; 24h Session</small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('download_excel_file', file_type='vendors') }}" class="btn btn-sm btn-outline-dark">Vendors.xlsx</a>
+      <a href="{{ url_for('download_excel_file', file_type='products') }}" class="btn btn-sm btn-outline-success">Products.xlsx</a>
+      <a href="{{ url_for('download_excel_file', file_type='orders') }}" class="btn btn-sm btn-outline-primary">Orders.xlsx</a>
+      <a href="{{ url_for('download_excel_file', file_type='logs') }}" class="btn btn-sm btn-outline-secondary">Logs.xlsx</a>
+      <a href="{{ url_for('admin_logout') }}" class="btn btn-sm btn-danger">Logout</a>
+    </div>
+  </div>
+
+  <!-- 1. GLOBAL MARKETPLACE KPI SUMMARY -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
+        <small class="text-muted fw-semibold">Total Products / Stock</small>
+        <h4 class="fw-bold mb-0 mt-1">{{ stats.total_products }} <small class="fs-6 text-muted">({{ stats.total_stock_units }} units)</small></h4>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
+        <small class="text-muted fw-semibold">Active Orders / Cancelled</small>
+        <h4 class="fw-bold mb-0 mt-1">
+          <span class="text-primary">{{ stats.active_orders_count }}</span> /
+          <span class="text-danger">{{ stats.cancelled_orders_count }}</span>
+        </h4>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
+        <small class="text-muted fw-semibold">Cancelled Order Cost</small>
+        <h4 class="fw-bold text-danger mb-0 mt-1">₹{{ "%.2f"|format(stats.cancelled_amount) }}</h4>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
+        <small class="text-muted fw-semibold">Net Marketplace Revenue</small>
+        <h4 class="fw-bold text-success mb-0 mt-1">₹{{ "%.2f"|format(stats.net_revenue) }}</h4>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. VENDOR-WISE ORDERS, CANCELLATIONS & REVENUE REPORT -->
+  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Vendor-Wise Sales, Orders & Cancellation Report</h5>
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Vendor ID</th>
+            <th>Shop Name</th>
+            <th>Products (Stock)</th>
+            <th>Total Orders</th>
+            <th>Active Orders</th>
+            <th>Cancelled Orders</th>
+            <th>Cancelled Value</th>
+            <th>Net Vendor Revenue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vb in vendor_breakdown %}
+            <tr>
+              <td class="fw-bold">{{ vb.vendor_id }}</td>
+              <td>{{ vb.shop_name }}</td>
+              <td>{{ vb.product_count }} ({{ vb.stock_units }} pcs)</td>
+              <td class="fw-bold">{{ vb.total_orders }}</td>
+              <td class="text-primary fw-semibold">{{ vb.active_orders }}</td>
+              <td class="text-danger fw-semibold">{{ vb.cancelled_orders }}</td>
+              <td class="text-danger">₹{{ "%.2f"|format(vb.cancelled_value) }}</td>
+              <td class="text-success fw-bold">₹{{ "%.2f"|format(vb.net_revenue) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. CREATE & SHARE VENDOR LOGIN CREDENTIALS -->
+  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
+    <h5 class="fw-bold mb-2"><i class="bi bi-shop me-2 text-warning"></i>Create & Share Vendor Login Credentials</h5>
+    <p class="small text-muted mb-3">Share this dedicated Vendor Login Link with your shop partners: <code>{{ request.host_url }}vendor/login</code></p>
+    <form method="POST" action="{{ url_for('create_vendor') }}" class="row g-3">
+      <div class="col-md-4">
+        <input type="text" name="shop_name" class="form-control" placeholder="Shop / Vendor Name" required>
+      </div>
+      <div class="col-md-3">
+        <input type="text" name="username" class="form-control" placeholder="Vendor Login Username" required>
+      </div>
+      <div class="col-md-3">
+        <input type="text" name="password" class="form-control" placeholder="Vendor Password" required>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-cafe w-100">Create Vendor</button>
+      </div>
+    </form>
+
+    <div class="table-responsive mt-4">
+      <table class="table table-sm table-bordered align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Vendor ID</th>
+            <th>Shop Name</th>
+            <th>Shareable Vendor Login URL</th>
+            <th>Username</th>
+            <th>Password</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in vendors %}
+            <tr>
+              <td class="fw-bold">{{ v.vendor_id }}</td>
+              <td>{{ v.shop_name }}</td>
+              <td class="small"><code>{{ request.host_url }}vendor/login</code></td>
+              <td><code>{{ v.username }}</code></td>
+              <td><code>{{ v.password }}</code></td>
+              <td><span class="badge bg-{{ 'success' if v.active else 'secondary' }}">{{ 'Active' if v.active else 'Disabled' }}</span></td>
+              <td>
+                <form method="POST" action="{{ url_for('toggle_vendor', vendor_id=v.vendor_id) }}">
+                  <button class="btn btn-sm btn-outline-dark">{{ 'Disable' if v.active else 'Enable' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. ALL PRODUCTS ACROSS MARKETPLACE -->
+  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
+    <h5 class="fw-bold mb-3">All Marketplace Products ({{ products|length }})</h5>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small">
+        <thead class="table-light">
+          <tr>
+            <th>ID</th>
+            <th>Vendor</th>
+            <th>Product Name</th>
+            <th>Category Hierarchy</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td>#{{ p.id }}</td>
+              <td><span class="badge bg-info text-dark">{{ p.vendor_id }}</span></td>
+              <td class="fw-semibold">{{ p.name }}</td>
+              <td>{{ p.category }} &rsaquo; {{ p.sub_category }} &rsaquo; {{ p.sub_sub_category }}</td>
+              <td>₹{{ "%.2f"|format(p.price) }}</td>
+              <td>{{ p.quantity }}</td>
+              <td class="d-flex gap-1">
+                <a href="{{ url_for('edit_product', product_id=p.id) }}" class="btn btn-sm btn-primary">Edit</a>
+                <form method="POST" action="{{ url_for('delete_product', product_id=p.id) }}">
+                  <button class="btn btn-sm btn-danger" onclick="return confirm('Delete product #{{ p.id }}?')">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. ALL CUSTOMER ORDERS -->
+  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
+    <h5 class="fw-bold mb-3">All Marketplace Orders ({{ orders|length }})</h5>
+    <div class="table-responsive">
+      <table class="table table-bordered small align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Order #</th>
+            <th>Vendor</th>
+            <th>Customer & Phone</th>
+            <th>Delivery Address</th>
+            <th>Product & Size</th>
+            <th>Qty</th>
+            <th>Subtotal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td class="fw-bold">#{{ o.order_id }}</td>
+              <td><span class="badge bg-secondary">{{ o.vendor_id }}</span></td>
+              <td>{{ o.customer_name }}<br><span class="text-muted">{{ o.customer_phone }}</span></td>
+              <td>{{ o.customer_address }}</td>
+              <td>{{ o.product_name }} ({{ o.size }})</td>
+              <td>{{ o.quantity }}</td>
+              <td class="fw-bold">₹{{ "%.2f"|format(o.subtotal) }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('update_order_status', order_id=o.order_id, product_id=o.product_id) }}" class="d-flex gap-1">
+                  <select name="status" class="form-select form-select-sm">
+                    {% for st in ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'] %}
+                      <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-dark">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 6. SYSTEM ACTIVITY & AUDIT LOGS -->
+  <div class="card cafe-card p-4 shadow-sm border-0">
+    <h5 class="fw-bold mb-3"><i class="bi bi-journal-text me-2 text-secondary"></i>System Audit Logs ({{ logs|length }})</h5>
+    <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+      <table class="table table-sm table-striped small align-middle mb-0">
+        <thead class="table-light sticky-top">
+          <tr>
+            <th>Timestamp</th>
+            <th>Role</th>
+            <th>Actor ID</th>
+            <th>Action</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="text-muted">{{ log.timestamp }}</td>
+              <td><span class="badge bg-dark">{{ log.actor_role }}</span></td>
+              <td class="fw-semibold">{{ log.actor_id }}</td>
+              <td><code>{{ log.action }}</code></td>
+              <td>{{ log.details }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No activity logs recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
