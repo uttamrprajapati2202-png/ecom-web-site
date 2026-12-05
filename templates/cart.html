@@ -1,24 +1,24 @@
 {% extends 'base.html' %}
-{% block title %}Your Cart & Orders | Vache Café{% endblock %}
+{% block title %}Shopping Cart | GjMart.in{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-  <h2 class="fw-bold mb-4"><i class="bi bi-bag-check text-warning me-2"></i>Your Shopping Bag</h2>
+<div class="container my-4">
+  <h3 class="fw-bold mb-3">GjMart Shopping Cart</h3>
 
   {% if cart_items %}
     <div class="row g-4">
-      <div class="col-lg-7">
-        <div class="card cafe-card shadow-sm border-0 p-3">
+      <div class="col-lg-8">
+        <div class="gj-card shadow-sm p-3">
           <div class="table-responsive">
             <table class="table align-middle mb-0">
-              <thead class="table-light">
+              <thead class="table-light small">
                 <tr>
                   <th>Product</th>
-                  <th>Size</th>
+                  <th>Option</th>
                   <th>Price</th>
-                  <th>Qty</th>
+                  <th style="min-width: 120px;">Qty</th>
                   <th>Subtotal</th>
-                  <th class="text-end">Action</th>
+                  <th class="text-end">Remove</th>
                 </tr>
               </thead>
               <tbody>
@@ -26,18 +26,29 @@
                   <tr>
                     <td>
                       <div class="d-flex align-items-center">
-                        <img src="{{ item.image }}" class="rounded me-2" style="width: 44px; height: 44px; object-fit: cover;">
-                        <a href="{{ url_for('product_detail', product_id=item.id) }}" class="text-decoration-none fw-semibold text-dark">{{ item.name }}</a>
+                        <img src="{{ item.image }}" alt="" class="rounded me-2 border" style="width: 52px; height: 52px; object-fit: cover;">
+                        <div>
+                          <a href="{{ url_for('product_detail', product_id=item.id) }}" class="gj-product-title small">{{ item.name }}</a>
+                          {% if item.problem %}<div class="small text-danger">{{ item.problem }}</div>{% endif %}
+                        </div>
                       </div>
                     </td>
-                    <td><span class="badge bg-secondary">{{ item.size }}</span></td>
+                    <td><span class="badge bg-light text-dark border">{{ item.size }}</span></td>
                     <td>₹{{ "%.2f"|format(item.price) }}</td>
-                    <td>{{ item.quantity }}</td>
-                    <td class="fw-bold text-success">₹{{ "%.2f"|format(item.subtotal) }}</td>
+                    <td>
+                      <form method="POST" action="{{ url_for('update_cart') }}" class="d-flex gap-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="cart_key" value="{{ item.cart_key }}">
+                        <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.max_stock }}" class="form-control form-control-sm" style="width: 64px;" aria-label="Quantity">
+                        <button type="submit" class="btn btn-sm btn-outline-dark">Update</button>
+                      </form>
+                    </td>
+                    <td class="fw-bold">₹{{ "%.2f"|format(item.subtotal) }}</td>
                     <td class="text-end">
                       <form method="POST" action="{{ url_for('remove_from_cart') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="cart_key" value="{{ item.cart_key }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ item.name }}"><i class="bi bi-trash"></i></button>
                       </form>
                     </td>
                   </tr>
@@ -47,112 +58,58 @@
           </div>
           <div class="d-flex justify-content-between mt-3 pt-3 border-top">
             <form method="POST" action="{{ url_for('clear_cart') }}">
-              <button class="btn btn-sm btn-outline-secondary" type="submit">Clear Bag</button>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Clear Cart</button>
             </form>
-            <a href="{{ url_for('product_listing') }}" class="btn btn-sm btn-outline-dark">+ Add More Items</a>
+            <a href="{{ url_for('product_listing') }}" class="btn btn-sm btn-outline-dark">+ Continue Shopping</a>
           </div>
         </div>
       </div>
 
-      <div class="col-lg-5">
-        <div class="card cafe-card shadow-sm border-0 p-4">
-          <h5 class="fw-bold mb-3">Customer Details & Checkout</h5>
+      <div class="col-lg-4">
+        <div class="gj-card shadow-sm p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <span class="fs-6">Subtotal ({{ cart_count }} items):</span>
+            <span class="fs-4 fw-bold text-dark">₹{{ "%.2f"|format(total_amount) }}</span>
+          </div>
+
+          {% if has_issues %}
+            <div class="alert alert-warning small py-2">Some items need your attention. Update or remove them to continue.</div>
+          {% endif %}
+
+          <h6 class="fw-bold mb-3">Delivery Details</h6>
           <form method="POST" action="{{ url_for('checkout') }}">
-            <div class="mb-3">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-2">
               <label class="form-label fw-semibold small">Full Name *</label>
-              <input type="text" name="customer_name" class="form-control" placeholder="Enter your full name" required>
+              <input type="text" name="customer_name" class="form-control form-control-sm" placeholder="Enter your full name" maxlength="80" autocomplete="name" required>
             </div>
-            <div class="mb-3">
+            <div class="mb-2">
               <label class="form-label fw-semibold small">Mobile Number *</label>
-              <input type="tel" name="customer_phone" class="form-control" placeholder="9876543210" required>
+              <input type="tel" name="customer_phone" class="form-control form-control-sm" placeholder="9876543210" inputmode="numeric" pattern="[0-9+ \-]{10,15}" autocomplete="tel" required>
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold small">Full Delivery Address *</label>
-              <textarea name="customer_address" class="form-control" rows="3" placeholder="House/Flat No, Street, Landmark, City, Pincode" required></textarea>
+              <textarea name="customer_address" class="form-control form-control-sm" rows="3" maxlength="400" placeholder="House/Flat No, Street, Landmark, City, 6-digit Pincode" autocomplete="street-address" required></textarea>
             </div>
-            <hr>
-            <div class="d-flex justify-content-between mb-4">
-              <span class="fw-bold fs-5">Total Payable:</span>
-              <span class="fw-bold fs-5 text-success">₹{{ "%.2f"|format(total_amount) }}</span>
-            </div>
-            <button type="submit" class="btn btn-cafe w-100 py-2 fw-semibold">
-              <i class="bi bi-check-circle me-2"></i>Confirm & Place Order
+            <button type="submit" class="btn btn-gj-yellow w-100 py-2" {% if has_issues %}disabled{% endif %}>
+              Proceed to Place Order
             </button>
           </form>
         </div>
       </div>
     </div>
   {% else %}
-    <div class="alert alert-light text-center py-4 border shadow-sm">
-      <h5 class="fw-bold mb-2">Your shopping bag is currently empty</h5>
-      <a href="{{ url_for('product_listing') }}" class="btn btn-cafe mt-2">Browse Products</a>
+    <div class="gj-card text-center py-5 shadow-sm">
+      <h4 class="fw-bold mb-2">Your GjMart Cart is empty</h4>
+      <p class="text-muted small mb-3">Shop today's deals across electronics, fashion, and daily essentials.</p>
+      <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4">Shop GjMart Deals</a>
     </div>
   {% endif %}
 
-  <!-- Customer Order Tracking & Self-Service Cancellation -->
-  <hr class="my-5">
-  <div class="card cafe-card shadow-sm border-0 p-4">
-    <h5 class="fw-bold mb-2"><i class="bi bi-search me-2 text-warning"></i>Track or Cancel Your Order</h5>
-    <p class="text-muted small mb-3">Enter the mobile number used during checkout to view or cancel active orders.</p>
-
-    <form method="GET" action="{{ url_for('view_cart') }}" class="row g-2 mb-4">
-      <div class="col-md-4">
-        <input type="tel" name="phone" value="{{ lookup_phone }}" class="form-control" placeholder="Enter mobile number..." required>
-      </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-dark w-100">Find My Orders</button>
-      </div>
-    </form>
-
-    {% if lookup_phone %}
-      {% if customer_orders %}
-        <div class="table-responsive">
-          <table class="table table-bordered align-middle small mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Order #</th>
-                <th>Date</th>
-                <th>Product</th>
-                <th>Size & Qty</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for o in customer_orders %}
-                <tr>
-                  <td class="fw-bold">#{{ o.order_id }}</td>
-                  <td>{{ o.order_date }}</td>
-                  <td>{{ o.product_name }}</td>
-                  <td>{{ o.size }} (x{{ o.quantity }})</td>
-                  <td class="fw-bold">₹{{ "%.2f"|format(o.subtotal) }}</td>
-                  <td>
-                    <span class="badge bg-{{ 'danger' if o.status == 'Cancelled' else ('success' if o.status == 'Delivered' else 'primary') }}">
-                      {{ o.status }}
-                    </span>
-                  </td>
-                  <td>
-                    {% if o.status not in ['Cancelled', 'Delivered'] %}
-                      <form method="POST" action="{{ url_for('cancel_customer_order', order_id=o.order_id) }}">
-                        <input type="hidden" name="customer_phone" value="{{ lookup_phone }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel Order #{{ o.order_id }}?')">
-                          Cancel Order
-                        </button>
-                      </form>
-                    {% else %}
-                      <span class="text-muted">—</span>
-                    {% endif %}
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <div class="alert alert-warning mb-0">No orders found for mobile number <strong>{{ lookup_phone }}</strong>.</div>
-      {% endif %}
-    {% endif %}
+  <div class="gj-card shadow-sm p-3 mt-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="small"><i class="bi bi-box-seam me-2 text-warning"></i>Already ordered? Track or cancel your order.</span>
+    <a href="{{ url_for('track_order') }}" class="btn btn-sm btn-dark">Track my order</a>
   </div>
 </div>
 {% endblock %}

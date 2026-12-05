@@ -1,251 +1,322 @@
 {% extends 'base.html' %}
-{% block title %}Super Admin Dashboard | Vache Café{% endblock %}
+{% block title %}Super Admin Master Dashboard | GjMart.in{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+<div class="container-fluid px-3 px-lg-4 my-4">
+  <div class="gj-card p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2 shadow-sm">
     <div>
-      <h2 class="fw-bold mb-0">Super Admin Master Control</h2>
-      <small class="text-muted">Full Marketplace Analytics, Logs & Vendor Management &bull; 24h Session</small>
+      <span class="badge bg-warning text-dark mb-1">GjMart Master Control</span>
+      <h4 class="fw-bold mb-0">Super Admin Dashboard</h4>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-      <a href="{{ url_for('download_excel_file', file_type='vendors') }}" class="btn btn-sm btn-outline-dark">Vendors.xlsx</a>
-      <a href="{{ url_for('download_excel_file', file_type='products') }}" class="btn btn-sm btn-outline-success">Products.xlsx</a>
-      <a href="{{ url_for('download_excel_file', file_type='orders') }}" class="btn btn-sm btn-outline-primary">Orders.xlsx</a>
-      <a href="{{ url_for('download_excel_file', file_type='logs') }}" class="btn btn-sm btn-outline-secondary">Logs.xlsx</a>
-      <a href="{{ url_for('admin_logout') }}" class="btn btn-sm btn-danger">Logout</a>
+      <a href="{{ url_for('download_excel_file', file_type='products') }}" class="btn btn-sm btn-outline-dark">Export Products.xlsx</a>
+      <a href="{{ url_for('download_excel_file', file_type='orders') }}" class="btn btn-sm btn-outline-dark">Export Orders.xlsx</a>
+      <a href="{{ url_for('download_excel_file', file_type='vendors') }}" class="btn btn-sm btn-outline-dark">Export Vendors.xlsx</a>
+      <a href="{{ url_for('download_excel_file', file_type='logs') }}" class="btn btn-sm btn-outline-dark">Export Logs.xlsx</a>
+      <form method="POST" action="{{ url_for('admin_logout') }}" class="m-0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-danger">Sign Out</button>
+      </form>
     </div>
   </div>
 
-  <!-- 1. GLOBAL MARKETPLACE KPI SUMMARY -->
+  <!-- GLOBAL ANALYTICS KPI CARDS -->
   <div class="row g-3 mb-4">
-    <div class="col-md-3 col-6">
-      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
-        <small class="text-muted fw-semibold">Total Products / Stock</small>
-        <h4 class="fw-bold mb-0 mt-1">{{ stats.total_products }} <small class="fs-6 text-muted">({{ stats.total_stock_units }} units)</small></h4>
+    <div class="col-6 col-md-3">
+      <div class="gj-card p-3 shadow-sm">
+        <span class="text-muted small">Total Products / Stock</span>
+        <h4 class="fw-bold mb-0">{{ stats.total_products }} <small class="fs-6 text-muted">({{ stats.total_stock_units }} units)</small></h4>
       </div>
     </div>
-    <div class="col-md-3 col-6">
-      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
-        <small class="text-muted fw-semibold">Active Orders / Cancelled</small>
-        <h4 class="fw-bold mb-0 mt-1">
-          <span class="text-primary">{{ stats.active_orders_count }}</span> /
-          <span class="text-danger">{{ stats.cancelled_orders_count }}</span>
-        </h4>
+    <div class="col-6 col-md-3">
+      <div class="gj-card p-3 shadow-sm">
+        <span class="text-muted small">Active vs Cancelled Orders</span>
+        <h4 class="fw-bold mb-0"><span class="text-success">{{ stats.active_orders_count }}</span> / <span class="text-danger">{{ stats.cancelled_orders_count }}</span></h4>
       </div>
     </div>
-    <div class="col-md-3 col-6">
-      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
-        <small class="text-muted fw-semibold">Cancelled Order Cost</small>
-        <h4 class="fw-bold text-danger mb-0 mt-1">₹{{ "%.2f"|format(stats.cancelled_amount) }}</h4>
+    <div class="col-6 col-md-3">
+      <div class="gj-card p-3 shadow-sm">
+        <span class="text-muted small">Cancelled Order Value</span>
+        <h4 class="fw-bold text-danger mb-0">₹{{ "%.2f"|format(stats.cancelled_amount) }}</h4>
       </div>
     </div>
-    <div class="col-md-3 col-6">
-      <div class="card cafe-card p-3 border-0 shadow-sm bg-white">
-        <small class="text-muted fw-semibold">Net Marketplace Revenue</small>
-        <h4 class="fw-bold text-success mb-0 mt-1">₹{{ "%.2f"|format(stats.net_revenue) }}</h4>
+    <div class="col-6 col-md-3">
+      <div class="gj-card p-3 shadow-sm">
+        <span class="text-muted small">Net Marketplace Revenue</span>
+        <h4 class="fw-bold text-success mb-0">₹{{ "%.2f"|format(stats.net_revenue) }}</h4>
       </div>
     </div>
   </div>
 
-  <!-- 2. VENDOR-WISE ORDERS, CANCELLATIONS & REVENUE REPORT -->
-  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
-    <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Vendor-Wise Sales, Orders & Cancellation Report</h5>
-    <div class="table-responsive">
-      <table class="table table-bordered table-hover align-middle small mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Vendor ID</th>
-            <th>Shop Name</th>
-            <th>Products (Stock)</th>
-            <th>Total Orders</th>
-            <th>Active Orders</th>
-            <th>Cancelled Orders</th>
-            <th>Cancelled Value</th>
-            <th>Net Vendor Revenue</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for vb in vendor_breakdown %}
-            <tr>
-              <td class="fw-bold">{{ vb.vendor_id }}</td>
-              <td>{{ vb.shop_name }}</td>
-              <td>{{ vb.product_count }} ({{ vb.stock_units }} pcs)</td>
-              <td class="fw-bold">{{ vb.total_orders }}</td>
-              <td class="text-primary fw-semibold">{{ vb.active_orders }}</td>
-              <td class="text-danger fw-semibold">{{ vb.cancelled_orders }}</td>
-              <td class="text-danger">₹{{ "%.2f"|format(vb.cancelled_value) }}</td>
-              <td class="text-success fw-bold">₹{{ "%.2f"|format(vb.net_revenue) }}</td>
-            </tr>
+  <!-- CREATE VENDOR ACCOUNT + VENDOR PERFORMANCE BREAKDOWN -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-4">
+      <div class="gj-card p-4 h-100 shadow-sm">
+        <h5 class="fw-bold mb-3">Create New Seller Account</h5>
+        <form method="POST" action="{{ url_for('create_vendor') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Shop / Store Name *</label>
+            <input type="text" name="shop_name" class="form-control form-control-sm" placeholder="e.g. Gujarat Electronics" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Seller Username *</label>
+            <input type="text" name="username" class="form-control form-control-sm" placeholder="e.g. gujarat_elec" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Seller Password *</label>
+            <input type="password" name="password" class="form-control form-control-sm" placeholder="Min 8 chars, letter + number" minlength="8" autocomplete="new-password" required>
+          </div>
+          <button type="submit" class="btn btn-gj-yellow w-100">Generate Seller Credentials</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="gj-card p-4 h-100 shadow-sm">
+        <h5 class="fw-bold mb-3">Vendor-Wise Sales &amp; Performance Breakdown</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Vendor</th>
+                <th>Login ID</th>
+                <th>Products (Stock)</th>
+                <th>Active / Cancelled</th>
+                <th>Cancelled Value</th>
+                <th>Net Revenue</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for vb in vendor_breakdown %}
+                {% set v_obj = vendors|selectattr('vendor_id', 'equalto', vb.vendor_id)|first %}
+                <tr>
+                  <td><strong>{{ vb.shop_name }}</strong><br><span class="text-muted">{{ vb.vendor_id }}</span></td>
+                  <td>{{ v_obj.username if v_obj else '' }}</td>
+                  <td>{{ vb.product_count }} ({{ vb.stock_units }})</td>
+                  <td><span class="text-success fw-bold">{{ vb.active_orders }}</span> / <span class="text-danger">{{ vb.cancelled_orders }}</span></td>
+                  <td class="text-danger">₹{{ "%.2f"|format(vb.cancelled_value) }}</td>
+                  <td class="text-success fw-bold">₹{{ "%.2f"|format(vb.net_revenue) }}</td>
+                  <td>
+                    <form method="POST" action="{{ url_for('toggle_vendor', vendor_id=vb.vendor_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-{{ 'success' if vb.active else 'secondary' }}">
+                        {{ 'Active' if vb.active else 'Disabled' }}
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD PRODUCT (MASTER) -->
+  <div class="gj-card p-4 mb-4 shadow-sm">
+    <h5 class="fw-bold mb-3">Add Product (Super Admin)</h5>
+    <form method="POST" action="{{ url_for('add_product') }}" enctype="multipart/form-data" class="row g-3">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Assign Vendor *</label>
+        <select name="vendor_id" class="form-select form-select-sm" required>
+          {% for v in vendors %}
+            <option value="{{ v.vendor_id }}">{{ v.vendor_id }} - {{ v.shop_name }}</option>
           {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- 3. CREATE & SHARE VENDOR LOGIN CREDENTIALS -->
-  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
-    <h5 class="fw-bold mb-2"><i class="bi bi-shop me-2 text-warning"></i>Create & Share Vendor Login Credentials</h5>
-    <p class="small text-muted mb-3">Share this dedicated Vendor Login Link with your shop partners: <code>{{ request.host_url }}vendor/login</code></p>
-    <form method="POST" action="{{ url_for('create_vendor') }}" class="row g-3">
-      <div class="col-md-4">
-        <input type="text" name="shop_name" class="form-control" placeholder="Shop / Vendor Name" required>
+        </select>
       </div>
       <div class="col-md-3">
-        <input type="text" name="username" class="form-control" placeholder="Vendor Login Username" required>
-      </div>
-      <div class="col-md-3">
-        <input type="text" name="password" class="form-control" placeholder="Vendor Password" required>
+        <label class="form-label small fw-semibold">Product Name *</label>
+        <input type="text" name="name" class="form-control form-control-sm" required>
       </div>
       <div class="col-md-2">
-        <button type="submit" class="btn btn-cafe w-100">Create Vendor</button>
+        <label class="form-label small fw-semibold">Price (₹) *</label>
+        <input type="number" step="0.01" name="price" class="form-control form-control-sm" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Stock Qty *</label>
+        <input type="number" name="quantity" class="form-control form-control-sm" required>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <div class="form-check mb-1">
+          <input class="form-check-input" type="checkbox" name="featured" id="featAdmin" checked>
+          <label class="form-check-label small fw-semibold" for="featAdmin">Featured Deal</label>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Category *</label>
+        <input type="text" name="category" class="form-control form-control-sm" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Sub-Category *</label>
+        <input type="text" name="sub_category" class="form-control form-control-sm" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Sub-Sub-Category</label>
+        <input type="text" name="sub_sub_category" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Sizes / Options</label>
+        <input type="text" name="sizes" class="form-control form-control-sm" value="Standard">
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Key Features</label>
+        <input type="text" name="features" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Upload Images</label>
+        <input type="file" name="image_files" class="form-control form-control-sm" accept="image/*" multiple>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Or Image URLs</label>
+        <input type="text" name="image_url" class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold">Description</label>
+        <input type="text" name="description" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Product Video File</label>
+        <input type="file" name="video_file" class="form-control form-control-sm" accept="video/*">
+      </div>
+
+      <div class="col-12 text-end">
+        <button type="submit" class="btn btn-gj-yellow px-4">Add Product</button>
       </div>
     </form>
-
-    <div class="table-responsive mt-4">
-      <table class="table table-sm table-bordered align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Vendor ID</th>
-            <th>Shop Name</th>
-            <th>Shareable Vendor Login URL</th>
-            <th>Username</th>
-            <th>Password</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for v in vendors %}
-            <tr>
-              <td class="fw-bold">{{ v.vendor_id }}</td>
-              <td>{{ v.shop_name }}</td>
-              <td class="small"><code>{{ request.host_url }}vendor/login</code></td>
-              <td><code>{{ v.username }}</code></td>
-              <td><code>{{ v.password }}</code></td>
-              <td><span class="badge bg-{{ 'success' if v.active else 'secondary' }}">{{ 'Active' if v.active else 'Disabled' }}</span></td>
-              <td>
-                <form method="POST" action="{{ url_for('toggle_vendor', vendor_id=v.vendor_id) }}">
-                  <button class="btn btn-sm btn-outline-dark">{{ 'Disable' if v.active else 'Enable' }}</button>
-                </form>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
   </div>
 
-  <!-- 4. ALL PRODUCTS ACROSS MARKETPLACE -->
-  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
-    <h5 class="fw-bold mb-3">All Marketplace Products ({{ products|length }})</h5>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle small">
-        <thead class="table-light">
-          <tr>
-            <th>ID</th>
-            <th>Vendor</th>
-            <th>Product Name</th>
-            <th>Category Hierarchy</th>
-            <th>Price</th>
-            <th>Stock</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for p in products %}
-            <tr>
-              <td>#{{ p.id }}</td>
-              <td><span class="badge bg-info text-dark">{{ p.vendor_id }}</span></td>
-              <td class="fw-semibold">{{ p.name }}</td>
-              <td>{{ p.category }} &rsaquo; {{ p.sub_category }} &rsaquo; {{ p.sub_sub_category }}</td>
-              <td>₹{{ "%.2f"|format(p.price) }}</td>
-              <td>{{ p.quantity }}</td>
-              <td class="d-flex gap-1">
-                <a href="{{ url_for('edit_product', product_id=p.id) }}" class="btn btn-sm btn-primary">Edit</a>
-                <form method="POST" action="{{ url_for('delete_product', product_id=p.id) }}">
-                  <button class="btn btn-sm btn-danger" onclick="return confirm('Delete product #{{ p.id }}?')">Delete</button>
-                </form>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <!-- ALL PRODUCTS + ALL ORDERS + ACTIVITY LOGS TABS -->
+  <ul class="nav nav-tabs mb-3" id="superAdminTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#tabProducts" type="button">All Products ({{ products|length }})</button></li>
+    <li class="nav-item"><button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tabOrders" type="button">All Orders ({{ orders|length }})</button></li>
+    <li class="nav-item"><button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tabLogs" type="button">System Activity Logs ({{ logs|length }})</button></li>
+  </ul>
 
-  <!-- 5. ALL CUSTOMER ORDERS -->
-  <div class="card cafe-card p-4 shadow-sm border-0 mb-4">
-    <h5 class="fw-bold mb-3">All Marketplace Orders ({{ orders|length }})</h5>
-    <div class="table-responsive">
-      <table class="table table-bordered small align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Order #</th>
-            <th>Vendor</th>
-            <th>Customer & Phone</th>
-            <th>Delivery Address</th>
-            <th>Product & Size</th>
-            <th>Qty</th>
-            <th>Subtotal</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for o in orders %}
+  <div class="tab-content gj-card p-4 shadow-sm">
+    <!-- TAB 1: PRODUCTS -->
+    <div class="tab-pane fade show active" id="tabProducts">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
             <tr>
-              <td class="fw-bold">#{{ o.order_id }}</td>
-              <td><span class="badge bg-secondary">{{ o.vendor_id }}</span></td>
-              <td>{{ o.customer_name }}<br><span class="text-muted">{{ o.customer_phone }}</span></td>
-              <td>{{ o.customer_address }}</td>
-              <td>{{ o.product_name }} ({{ o.size }})</td>
-              <td>{{ o.quantity }}</td>
-              <td class="fw-bold">₹{{ "%.2f"|format(o.subtotal) }}</td>
-              <td>
-                <form method="POST" action="{{ url_for('update_order_status', order_id=o.order_id, product_id=o.product_id) }}" class="d-flex gap-1">
-                  <select name="status" class="form-select form-select-sm">
-                    {% for st in ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'] %}
-                      <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
-                    {% endfor %}
-                  </select>
-                  <button class="btn btn-sm btn-dark">Save</button>
-                </form>
-              </td>
+              <th>ID</th>
+              <th>Vendor</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Featured</th>
+              <th class="text-end">Actions</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for p in products %}
+              <tr>
+                <td class="fw-bold">#{{ p.id }}</td>
+                <td><span class="badge bg-secondary">{{ p.vendor_id }}</span></td>
+                <td>{{ p.name }}</td>
+                <td>{{ p.category }} &rsaquo; {{ p.sub_category }}</td>
+                <td class="fw-bold">₹{{ "%.2f"|format(p.price) }}</td>
+                <td>{{ p.quantity }}</td>
+                <td>{{ 'Yes' if p.featured else 'No' }}</td>
+                <td class="text-end">
+                  <a href="{{ url_for('edit_product', product_id=p.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                  <form method="POST" action="{{ url_for('delete_product', product_id=p.id) }}" class="d-inline">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete product #{{ p.id }}?')">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
 
-  <!-- 6. SYSTEM ACTIVITY & AUDIT LOGS -->
-  <div class="card cafe-card p-4 shadow-sm border-0">
-    <h5 class="fw-bold mb-3"><i class="bi bi-journal-text me-2 text-secondary"></i>System Audit Logs ({{ logs|length }})</h5>
-    <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
-      <table class="table table-sm table-striped small align-middle mb-0">
-        <thead class="table-light sticky-top">
-          <tr>
-            <th>Timestamp</th>
-            <th>Role</th>
-            <th>Actor ID</th>
-            <th>Action</th>
-            <th>Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for log in logs %}
+    <!-- TAB 2: ORDERS -->
+    <div class="tab-pane fade" id="tabOrders">
+      <div class="table-responsive">
+        <table class="table table-bordered align-middle small mb-0">
+          <thead class="table-light">
             <tr>
-              <td class="text-muted">{{ log.timestamp }}</td>
-              <td><span class="badge bg-dark">{{ log.actor_role }}</span></td>
-              <td class="fw-semibold">{{ log.actor_id }}</td>
-              <td><code>{{ log.action }}</code></td>
-              <td>{{ log.details }}</td>
+              <th>Order #</th>
+              <th>Date</th>
+              <th>Vendor</th>
+              <th>Customer</th>
+              <th>Item</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Action</th>
             </tr>
-          {% else %}
-            <tr><td colspan="5" class="text-center text-muted py-3">No activity logs recorded yet.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+              <tr>
+                <td class="fw-bold">#{{ o.order_id }}</td>
+                <td>{{ o.order_date }}</td>
+                <td><span class="badge bg-dark">{{ o.vendor_id }}</span></td>
+                <td>{{ o.customer_name }} ({{ o.customer_phone }})</td>
+                <td>{{ o.product_name }} [{{ o.size }}] x{{ o.quantity }}</td>
+                <td class="fw-bold">₹{{ "%.2f"|format(o.subtotal) }}</td>
+                <td><span class="badge bg-{{ 'danger' if o.status == 'Cancelled' else ('success' if o.status == 'Delivered' else 'primary') }}">{{ o.status }}</span></td>
+                <td>
+                  {% if o.status in ['Cancelled', 'Delivered'] %}
+                    <span class="text-muted">Locked</span>
+                  {% else %}
+                  <form method="POST" action="{{ url_for('update_order_status', order_id=o.order_id, product_id=o.product_id) }}" class="d-flex gap-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="size" value="{{ o.size }}">
+                    <select name="status" class="form-select form-select-sm">
+                      {% for st in ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'] %}
+                        <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-dark">Save</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: ACTIVITY LOGS -->
+    <div class="tab-pane fade" id="tabLogs">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Timestamp</th>
+              <th>Role</th>
+              <th>Actor ID</th>
+              <th>Action</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td>{{ log.timestamp }}</td>
+                <td><span class="badge bg-secondary">{{ log.actor_role }}</span></td>
+                <td class="fw-semibold">{{ log.actor_id }}</td>
+                <td><code>{{ log.action }}</code></td>
+                <td>{{ log.details }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No activity recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>

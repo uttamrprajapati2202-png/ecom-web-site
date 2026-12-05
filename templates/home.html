@@ -1,77 +1,101 @@
 {% extends 'base.html' %}
-{% block title %}Vache Café | Artisan Roasters & Marketplace{% endblock %}
+{% block title %}GjMart.in | Shop Electronics, Fashion, Groceries & More{% endblock %}
 
 {% block content %}
-<div class="hero-section text-center">
+<div class="gj-hero-banner">
   <div class="container">
-    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill text-uppercase fw-semibold mb-3">Welcome to Vache Café</span>
-    <h1 class="display-4 fw-bold mb-3">Fresh Roasts & Artisan Delights</h1>
-    <p class="lead mb-4 mx-auto" style="max-width: 650px;">
-      Explore curated coffees, freshly baked pastries, and partner shop specialties delivered straight to your doorstep.
-    </p>
-    <div class="d-flex justify-content-center gap-2 flex-wrap">
-      <a href="{{ url_for('product_listing') }}" class="btn btn-cafe px-4 py-2">Explore All Products</a>
-      <a href="{{ url_for('categories_page') }}" class="btn btn-outline-light rounded-pill px-4 py-2">Browse Categories</a>
-    </div>
-  </div>
-</div>
-
-<div class="container my-5">
-  <div class="d-flex justify-content-between align-items-end mb-4">
-    <div>
-      <h2 class="fw-bold mb-1">Shop by Category</h2>
-      <p class="text-muted mb-0">Drill down through Categories, Sub-Categories & Sub-Sub-Categories</p>
-    </div>
-    <a href="{{ url_for('categories_page') }}" class="text-decoration-none fw-semibold" style="color: var(--accent-caramel);">View All &rarr;</a>
-  </div>
-
-  <div class="row g-3">
-    {% for cat in categories %}
-      <div class="col-6 col-md-3">
-        <a href="{{ url_for('categories_page', category=cat) }}" class="text-decoration-none">
-          <div class="card cafe-card p-4 text-center border-0 shadow-sm h-100">
-            <div class="fs-1 mb-2">☕</div>
-            <h5 class="fw-bold text-dark mb-1">{{ cat }}</h5>
-            <span class="text-muted small">Explore Sub-Categories</span>
-          </div>
-        </a>
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <span class="gj-deal-badge text-uppercase mb-2 d-inline-block">Great GjMart Sale 2026</span>
+        <h1 class="display-5 fw-bold mb-2">Everything You Need, Delivered Fast</h1>
+        <p class="lead mb-4 opacity-90">
+          Shop verified partner stores across Electronics, Fashion, Bags &amp; Gourmet Essentials on GjMart.
+        </p>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4 py-2">Shop All Deals</a>
+          <a href="{{ url_for('categories_page') }}" class="btn btn-outline-light rounded-pill px-4 py-2">Browse Departments</a>
+        </div>
       </div>
-    {% endfor %}
+    </div>
   </div>
 </div>
 
-<div class="container my-5 py-3">
-  <div class="d-flex justify-content-between align-items-end mb-4">
-    <div>
-      <h2 class="fw-bold mb-1">Featured Specials</h2>
-      <p class="text-muted mb-0">Handpicked favorites from our partner shops</p>
-    </div>
-    <a href="{{ url_for('product_listing') }}" class="text-decoration-none fw-semibold" style="color: var(--accent-caramel);">Full Product List &rarr;</a>
-  </div>
-
-  <div class="row g-4">
-    {% for product in featured_products %}
-      {% set raw_img = product.image_url.split(',')[0].strip() if product.image_url else '' %}
-      {% set display_img = raw_img if raw_img else 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=600' %}
-      <div class="col-md-6 col-lg-3">
-        <div class="card cafe-card h-100 shadow-sm border-0 d-flex flex-column">
-          <div class="overflow-hidden" style="height: 210px;">
-            <img src="{{ display_img }}" class="w-100 h-100" alt="{{ product.name }}" style="object-fit: cover;">
+<!-- OVERLAPPING DEPARTMENT CARDS -->
+<div class="container gj-hero-overlap mb-4">
+  <div class="row g-3">
+    {% for cat in category_cards[:4] %}
+      <div class="col-6 col-lg-3">
+        <div class="gj-card p-3 h-100 d-flex flex-column justify-content-between shadow-sm">
+          <div>
+            <h5 class="fw-bold mb-2 fs-6">{{ cat.name }}</h5>
+            <a href="{{ url_for('categories_page', category=cat.name) }}" class="d-block overflow-hidden rounded mb-2" style="height: 170px;">
+              <img src="{{ cat.image }}" class="w-100 h-100" alt="{{ cat.name }}" style="object-fit: cover;">
+            </a>
           </div>
-          <div class="card-body d-flex flex-column p-3">
-            <span class="badge bg-light text-secondary border align-self-start mb-2 rounded-pill px-2 py-1 small">
-              {{ product.category }}
-            </span>
-            <h5 class="card-title fw-bold text-dark mb-1 fs-6 text-truncate">{{ product.name }}</h5>
-            <p class="card-text text-muted small flex-grow-1 mb-3">{{ product.description[:75] }}{% if product.description|length > 75 %}...{% endif %}</p>
-            <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
-              <span class="fs-5 fw-bold text-success">₹{{ "%.2f"|format(product.price) }}</span>
-              <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-sm btn-cafe px-3">View Details</a>
-            </div>
-          </div>
+          <a href="{{ url_for('product_listing', category=cat.name) }}" class="small fw-semibold text-decoration-none" style="color: var(--amz-link);">
+            Shop {{ cat.count }} items &rarr;
+          </a>
         </div>
       </div>
     {% endfor %}
+  </div>
+</div>
+
+<!-- TODAY'S FEATURED DEALS -->
+<div class="container my-4">
+  <div class="gj-card p-4 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h4 class="fw-bold mb-0">Today's Featured Deals</h4>
+        <span class="text-muted small">Top-rated picks from verified GjMart sellers</span>
+      </div>
+      <a href="{{ url_for('product_listing') }}" class="fw-semibold small text-decoration-none" style="color: var(--amz-link);">See all deals &rarr;</a>
+    </div>
+
+    <div class="row g-3">
+      {% for product in featured_products %}
+        {% set raw_img = product.image_url.split(',')[0].strip() if product.image_url else '' %}
+        {% set display_img = raw_img if raw_img else 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600' %}
+        <div class="col-6 col-md-4 col-lg-3">
+          <div class="gj-card h-100 p-3 d-flex flex-column">
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="d-block bg-light rounded p-2 mb-2 text-center" style="height: 185px;">
+              <img src="{{ display_img }}" class="h-100 w-100 rounded" alt="{{ product.name }}" style="object-fit: cover;">
+            </a>
+
+            <div class="mb-1">
+              <span class="gj-deal-badge">Limited time deal</span>
+              <span class="gj-prime-tag ms-1">&#10003; GjMart Fast</span>
+            </div>
+
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="gj-product-title small mb-1 text-truncate">
+              {{ product.name }}
+            </a>
+
+            <div class="text-warning small mb-1">
+              <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-half"></i>
+              <span class="text-muted ms-1">(4.5)</span>
+            </div>
+
+            <div class="mb-2">
+              <span class="fs-5 fw-bold text-dark">₹{{ "%.2f"|format(product.price) }}</span>
+              <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(product.price * 1.25) }}</span>
+            </div>
+
+            <div class="mt-auto">
+              {% if product.quantity > 0 %}
+                <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="quantity" value="1">
+                  <button type="submit" class="btn btn-gj-yellow w-100 py-1">Add to Cart</button>
+                </form>
+              {% else %}
+                <button class="btn btn-secondary btn-sm w-100 rounded-pill" disabled>Out of Stock</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
   </div>
 </div>
 {% endblock %}

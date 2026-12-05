@@ -1,32 +1,32 @@
 {% extends 'base.html' %}
-{% block title %}{{ login_title or 'Login' }} | Vache Café{% endblock %}
+{% block title %}{{ login_title or 'Sign In' }} | GjMart.in{% endblock %}
 
 {% block content %}
-<div class="container my-5 py-4">
+<div class="container my-5">
   <div class="row justify-content-center">
-    <div class="col-md-5">
-      <div class="card cafe-card shadow p-4 border-0">
-        <div class="text-center mb-4">
-          <div class="fs-1">🔐</div>
-          <h3 class="fw-bold">{{ login_title or 'Admin & Vendor Portal' }}</h3>
-          <p class="text-muted small">Sessions expire automatically after 24 hours</p>
+    <div class="col-md-5 col-lg-4">
+      <div class="gj-card shadow-sm p-4">
+        <div class="text-center mb-3">
+          <span class="fw-bold fs-3">Gj<span style="color: #f3a847;">Mart</span><span class="fs-6 text-muted">.in</span></span>
+          <h5 class="fw-bold mt-2 mb-1">{{ login_title or 'Seller & Admin Sign-In' }}</h5>
         </div>
 
         <form method="POST" action="{{ post_url or url_for('admin_login') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="mb-3">
-            <label class="form-label fw-semibold">Username</label>
-            <input type="text" name="username" class="form-control" placeholder="Enter your username" required autofocus>
+            <label class="form-label fw-semibold small">Username</label>
+            <input type="text" name="username" class="form-control" placeholder="Enter your username" autocomplete="username" maxlength="60" required autofocus>
           </div>
           <div class="mb-4">
-            <label class="form-label fw-semibold">Password</label>
-            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+            <label class="form-label fw-semibold small">Password</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" autocomplete="current-password" maxlength="200" required>
           </div>
-          <button type="submit" class="btn btn-cafe w-100 py-2 fw-semibold">Sign In</button>
+          <button type="submit" class="btn btn-gj-yellow w-100 py-2">Sign In</button>
         </form>
 
         <div class="text-center mt-3 pt-3 border-top small">
-          <a href="{{ url_for('vendor_login') }}" class="text-decoration-none me-3">Vendor Login</a> |
-          <a href="{{ url_for('admin_login') }}" class="text-decoration-none ms-3">Master Admin Login</a>
+          <a href="{{ url_for('vendor_login') }}" class="text-decoration-none me-2">Seller Login</a> |
+          <a href="{{ url_for('admin_login') }}" class="text-decoration-none ms-2">Master Admin</a>
         </div>
       </div>
     </div>

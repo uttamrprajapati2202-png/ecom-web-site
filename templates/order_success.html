@@ -1,21 +1,27 @@
 {% extends 'base.html' %}
-{% block title %}Order Confirmed | Vache Café{% endblock %}
+{% block title %}Order Confirmed | GjMart.in{% endblock %}
 
 {% block content %}
-<div class="container my-5 py-4 text-center">
-  <div class="card cafe-card border-0 shadow-sm p-5 mx-auto" style="max-width: 600px;">
-    <div class="fs-1 text-success mb-3"><i class="bi bi-check-circle-fill"></i></div>
-    <h2 class="fw-bold mb-2">Thank You, {{ name }}!</h2>
-    <p class="text-muted mb-4">Your Order <strong>#{{ order_id }}</strong> for <strong>₹{{ "%.2f"|format(total) }}</strong> has been placed.</p>
+<div class="container my-5 py-3 text-center">
+  <div class="gj-card shadow-sm p-5 mx-auto" style="max-width: 600px;">
+    <div class="fs-1 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+    <h3 class="fw-bold mb-2">Order Placed, {{ name }}!</h3>
+    <p class="text-muted mb-4">Your GjMart Order <strong>#{{ order_id }}</strong> for <strong>₹{{ "%.2f"|format(total) }}</strong> has been confirmed.</p>
 
-    <div class="alert alert-light border text-start small mb-4">
-      <div><strong>Mobile:</strong> {{ phone }}</div>
+    <div class="alert alert-light border text-start small mb-2">
+      <div><strong>Mobile Number:</strong> {{ phone }}</div>
       <div class="mt-1"><strong>Delivery Address:</strong> {{ address }}</div>
     </div>
+    <p class="small text-muted mb-4">Save your order number. You'll need it with your mobile number to track or cancel this order.</p>
 
     <div class="d-flex justify-content-center gap-2 flex-wrap">
-      <a href="{{ url_for('home') }}" class="btn btn-cafe px-4">Back to Home</a>
-      <a href="{{ url_for('view_cart', phone=phone) }}" class="btn btn-outline-dark px-4">Track / Manage Order</a>
+      <a href="{{ url_for('home') }}" class="btn btn-gj-yellow px-4">Continue Shopping</a>
+      <form method="POST" action="{{ url_for('track_order') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="order_id" value="{{ order_id }}">
+        <input type="hidden" name="phone" value="{{ phone }}">
+        <button type="submit" class="btn btn-outline-dark rounded-pill px-4">Track / Manage Order</button>
+      </form>
     </div>
   </div>
 </div>

@@ -1,63 +1,171 @@
 {% extends 'base.html' %}
-{% block title %}Products & Menu | Vache Café{% endblock %}
+{% block title %}Shop Products | GjMart.in{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h2 class="fw-bold mb-1">Product Listing</h2>
-      {% if selected_category %}
-        <small class="text-muted">
-          Showing: {{ selected_category }}
-          {% if selected_sub_category %} &rsaquo; {{ selected_sub_category }}{% endif %}
-          {% if selected_sub_sub_category %} &rsaquo; {{ selected_sub_sub_category }}{% endif %}
-        </small>
-      {% endif %}
-    </div>
-    <a href="{{ url_for('product_listing') }}" class="btn btn-sm btn-outline-secondary">Reset Filters</a>
-  </div>
-
-  <form method="GET" action="{{ url_for('product_listing') }}" class="row g-2 mb-4">
-    <div class="col-md-5">
-      <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by product name, description, or features...">
-    </div>
-    <div class="col-md-4">
-      <select name="category" class="form-select">
-        <option value="">All Categories</option>
-        {% for cat in categories %}
-          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-3">
-      <button type="submit" class="btn btn-cafe w-100">Search & Filter</button>
-    </div>
-  </form>
-
+<div class="container-fluid px-3 px-lg-4 my-4">
   <div class="row g-4">
-    {% for p in products %}
-      {% set img = p.image_url.split(',')[0].strip() if p.image_url else 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=600' %}
-      <div class="col-md-6 col-lg-3">
-        <div class="card cafe-card h-100 shadow-sm border-0 d-flex flex-column">
-          <div class="overflow-hidden" style="height: 210px;">
-            <img src="{{ img }}" class="w-100 h-100" alt="{{ p.name }}" style="object-fit: cover;">
+    <!-- LEFT FILTER SIDEBAR -->
+    <div class="col-lg-2">
+      <div class="gj-card p-3 shadow-sm">
+        <h6 class="fw-bold border-bottom pb-2 mb-3">Department</h6>
+        <ul class="list-unstyled small mb-4">
+          <li class="mb-1">
+            <a href="{{ url_for('product_listing', q=search_query) }}" class="text-decoration-none {% if not selected_category %}fw-bold text-dark{% else %}text-secondary{% endif %}">
+              All Departments
+            </a>
+          </li>
+          {% for cat in categories %}
+            <li class="mb-1">
+              <a href="{{ url_for('product_listing', category=cat, q=search_query) }}"
+                 class="text-decoration-none {% if selected_category.lower() == cat.lower() %}fw-bold text-dark{% else %}text-secondary{% endif %}">
+                {% if selected_category.lower() == cat.lower() %}&rsaquo; {% endif %}{{ cat }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+
+        {% if sub_options %}
+          <h6 class="fw-bold border-bottom pb-2 mb-2">Sub-Categories</h6>
+          <ul class="list-unstyled small mb-4">
+            {% for sub in sub_options %}
+              <li class="mb-1">
+                <a href="{{ url_for('product_listing', category=selected_category, sub_category=sub, q=search_query) }}"
+                   class="text-decoration-none {% if selected_sub_category.lower() == sub.lower() %}fw-bold text-dark{% else %}text-secondary{% endif %}">
+                  {{ sub }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if sub_sub_options %}
+          <h6 class="fw-bold border-bottom pb-2 mb-2">Type</h6>
+          <ul class="list-unstyled small mb-4">
+            {% for ss in sub_sub_options %}
+              <li class="mb-1">
+                <a href="{{ url_for('product_listing', category=selected_category, sub_category=selected_sub_category, sub_sub_category=ss, q=search_query) }}"
+                   class="text-decoration-none {% if selected_sub_sub_category.lower() == ss.lower() %}fw-bold text-dark{% else %}text-secondary{% endif %}">
+                  {{ ss }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        <h6 class="fw-bold border-bottom pb-2 mb-2">Sort &amp; Price</h6>
+        <form method="GET" action="{{ url_for('product_listing') }}">
+          <input type="hidden" name="category" value="{{ selected_category }}">
+          <input type="hidden" name="sub_category" value="{{ selected_sub_category }}">
+          <input type="hidden" name="sub_sub_category" value="{{ selected_sub_sub_category }}">
+          <input type="hidden" name="q" value="{{ search_query }}">
+          <select name="sort" class="form-select form-select-sm mb-2" aria-label="Sort results" onchange="this.form.submit()">
+            <option value="">Featured</option>
+            <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest Arrivals</option>
+          </select>
+          <div class="d-flex gap-1 mb-2">
+            <input type="number" name="min_price" value="{{ min_price }}" min="0" class="form-control form-control-sm" placeholder="Min ₹" aria-label="Minimum price">
+            <input type="number" name="max_price" value="{{ max_price }}" min="0" class="form-control form-control-sm" placeholder="Max ₹" aria-label="Maximum price">
           </div>
-          <div class="card-body d-flex flex-column p-3">
-            <small class="text-muted">{{ p.category }}{% if p.sub_category %} &rsaquo; {{ p.sub_category }}{% endif %}</small>
-            <h6 class="fw-bold mt-1 text-truncate" title="{{ p.name }}">{{ p.name }}</h6>
-            <p class="text-muted small flex-grow-1 mb-3">{{ p.description[:70] }}{% if p.description|length > 70 %}...{% endif %}</p>
-            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-              <span class="fw-bold text-success fs-5">₹{{ "%.2f"|format(p.price) }}</span>
-              <a href="{{ url_for('product_detail', product_id=p.id) }}" class="btn btn-sm btn-cafe px-3">View Details</a>
+          <button type="submit" class="btn btn-sm btn-dark w-100">Apply</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT RESULTS GRID -->
+    <div class="col-lg-10">
+      <div class="gj-card p-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small">
+          Showing <strong>{{ products|length }}</strong> of <strong>{{ total_results }}</strong> results
+          {% if selected_category %} in <span class="badge bg-dark">{{ selected_category }}</span>{% endif %}
+          {% if selected_sub_category %} &rsaquo; <span class="badge bg-secondary">{{ selected_sub_category }}</span>{% endif %}
+          {% if selected_sub_sub_category %} &rsaquo; <span class="badge bg-secondary">{{ selected_sub_sub_category }}</span>{% endif %}
+          {% if search_query %} for <strong>"{{ search_query }}"</strong>{% endif %}
+        </div>
+        {% if page_args %}
+          <a href="{{ url_for('product_listing') }}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+        {% endif %}
+      </div>
+
+      <div class="row g-3">
+        {% for product in products %}
+          {% set raw_img = product.image_url.split(',')[0].strip() if product.image_url else '' %}
+          {% set display_img = raw_img if raw_img else 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600' %}
+          <div class="col-6 col-md-4 col-xl-3">
+            <div class="gj-card h-100 p-3 d-flex flex-column">
+              <a href="{{ url_for('product_detail', product_id=product.id) }}" class="d-block bg-light rounded p-2 mb-2" style="height: 200px;">
+                <img src="{{ display_img }}" class="w-100 h-100 rounded" alt="{{ product.name }}" loading="lazy" style="object-fit: cover;">
+              </a>
+
+              <span class="text-muted small">{{ product.category }}{% if product.sub_category %} &bull; {{ product.sub_category }}{% endif %}</span>
+              <a href="{{ url_for('product_detail', product_id=product.id) }}" class="gj-product-title mb-1">
+                {{ product.name }}
+              </a>
+
+              <div class="text-warning small mb-1">
+                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-half"></i>
+                <span class="gj-prime-tag ms-1">&#10003; Fast Delivery</span>
+              </div>
+
+              <div class="mb-1">
+                <span class="fs-4 fw-bold text-dark">₹{{ "%.2f"|format(product.price) }}</span>
+                <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(product.price * 1.2) }}</span>
+              </div>
+
+              <p class="text-muted small mb-3">
+                {% if product.quantity > 0 %}
+                  <span class="text-success fw-semibold">In Stock</span>{% if product.quantity <= 10 %} (only {{ product.quantity }} left){% endif %}
+                {% else %}
+                  <span class="text-danger fw-semibold">Currently unavailable</span>
+                {% endif %}
+              </p>
+
+              <div class="mt-auto d-grid gap-2">
+                {% if product.quantity > 0 %}
+                  <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn btn-gj-yellow w-100">Add to Cart</button>
+                  </form>
+                {% endif %}
+                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn btn-sm btn-outline-dark rounded-pill">View Options</a>
+              </div>
             </div>
           </div>
-        </div>
+        {% else %}
+          <div class="col-12">
+            <div class="gj-card p-5 text-center">
+              <h5 class="fw-bold">No matching products found on GjMart</h5>
+              <p class="text-muted small">Try checking your spelling or browse all departments.</p>
+              <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4">Reset Search</a>
+            </div>
+          </div>
+        {% endfor %}
       </div>
-    {% else %}
-      <div class="col-12">
-        <div class="alert alert-light border text-center py-5">No products matched your criteria.</div>
-      </div>
-    {% endfor %}
+
+      {% if total_pages > 1 %}
+        <nav aria-label="Product pages" class="mt-4">
+          <ul class="pagination justify-content-center mb-0">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('product_listing', page=page - 1, **page_args) }}">Previous</a>
+            </li>
+            {% for n in range(1, total_pages + 1) %}
+              {% if n == 1 or n == total_pages or (n - page)|abs <= 2 %}
+                <li class="page-item {% if n == page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('product_listing', page=n, **page_args) }}">{{ n }}</a>
+                </li>
+              {% elif (n - page)|abs == 3 %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('product_listing', page=page + 1, **page_args) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endblock %}

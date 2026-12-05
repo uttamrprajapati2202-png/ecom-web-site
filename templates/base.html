@@ -3,105 +3,292 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Vache Café | Multi-Vendor Storefront{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}GjMart.in | Online Shopping Marketplace{% endblock %}</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Bootstrap 5 CSS & Icons (Cloudflare CDN) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Custom GjMart Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <a href="#main-content" class="visually-hidden-focusable position-absolute p-2 bg-white" style="z-index:2000;">Skip to main content</a>
 
-  <nav class="navbar navbar-expand-lg navbar-dark sticky-top" style="background-color: #2c1810 !important;">
-    <div class="container">
-      <a class="navbar-brand text-light fw-bold" href="{{ url_for('home') }}">
-        ☕ Vache<span style="color: #c88a4b;">Café</span>
-      </a>
+  <!-- TOP MAIN HEADER (#131921) -->
+  <header class="gj-top-nav sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <div class="d-flex align-items-center justify-content-between gap-2 gap-lg-3 flex-wrap flex-md-nowrap">
 
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+        <!-- CUSTOM GJMART LOGO -->
+        <a class="gj-logo-link" href="{{ url_for('home') }}" aria-label="GjMart Home">
+          <svg width="38" height="38" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="44" height="44" rx="10" fill="url(#gjGrad)"/>
+            <path d="M12 17.5C12 16.3954 12.8954 15.5 14 15.5H30C31.1046 15.5 32 16.3954 32 17.5V31.5C32 33.7091 30.2091 35.5 28 35.5H16C13.7909 35.5 12 33.7091 12 31.5V17.5Z" fill="#131921"/>
+            <path d="M17.5 15.5V13C17.5 10.5147 19.5147 8.5 22 8.5C24.4853 8.5 26.5 10.5147 26.5 13V15.5" stroke="#131921" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M16.5 24.5C19.5 27.5 24.5 27.5 27.5 24.5" stroke="#FEBD69" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M25.5 23.8L28.2 24.2L27.6 26.9" stroke="#FEBD69" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="gjGrad" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFD814"/>
+                <stop offset="1" stop-color="#FF9900"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="gj-logo-wordmark">
+            <div>
+              <span class="gj-logo-main">Gj<span class="gj-logo-accent">Mart</span></span><span class="gj-logo-tld">.in</span>
+            </div>
+            <svg width="64" height="8" viewBox="0 0 64 8" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-top: -1px;">
+              <path d="M2 2C18 7.5 44 7.5 60 2" stroke="#FF9900" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M56 1L61 2L58.5 6.5" stroke="#FF9900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </a>
 
-      <div class="collapse navbar-collapse" id="navMenu">
-        <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
-          <li class="nav-item">
-            <a class="nav-link px-3 {% if request.endpoint == 'home' %}active text-warning fw-bold{% else %}text-white-50{% endif %}" href="{{ url_for('home') }}">Home</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3 {% if request.endpoint == 'categories_page' %}active text-warning fw-bold{% else %}text-white-50{% endif %}" href="{{ url_for('categories_page') }}">Categories</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3 {% if request.endpoint == 'product_listing' %}active text-warning fw-bold{% else %}text-white-50{% endif %}" href="{{ url_for('product_listing') }}">Products & Menu</a>
-          </li>
+        <!-- Deliver To Location Tag -->
+        <a href="{{ url_for('view_cart') }}" class="gj-nav-box d-none d-xl-inline-block">
+          <span class="gj-nav-small"><i class="bi bi-geo-alt-fill text-warning"></i> Deliver to</span>
+          <span class="gj-nav-bold">India &bull; Fast Delivery</span>
+        </a>
 
+        <!-- Integrated Category + Search Bar -->
+        <form action="{{ url_for('product_listing') }}" method="GET" class="gj-search-form order-3 order-md-2 w-100 mt-2 mt-md-0">
+          <select name="category" class="gj-search-select d-none d-sm-block" aria-label="Search Category">
+            <option value="">All Categories</option>
+            {% if nav_categories %}
+              {% set current_cat = request.args.get('category', '').strip().lower() %}
+              {% for cat in nav_categories %}
+                <option value="{{ cat }}" {% if current_cat == cat.lower() %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            {% endif %}
+          </select>
+          <input type="text" name="q" value="{{ request.args.get('q', '') }}" class="gj-search-input" placeholder="Search GjMart.in for electronics, fashion, groceries...">
+          <button type="submit" class="gj-search-btn" title="Search"><i class="bi bi-search"></i></button>
+        </form>
+
+        <!-- Right Account, Orders & Cart Links -->
+        <div class="d-flex align-items-center gap-1 order-2 order-md-3">
           {% if session.get('role') == 'super_admin' %}
-            <li class="nav-item">
-              <a class="nav-link px-3 text-info fw-semibold" href="{{ url_for('super_admin_dashboard') }}">Super Admin</a>
-            </li>
+            <a href="{{ url_for('super_admin_dashboard') }}" class="gj-nav-box">
+              <span class="gj-nav-small">Master Control</span>
+              <span class="gj-nav-bold text-warning">Super Admin</span>
+            </a>
+            <form method="POST" action="{{ url_for('admin_logout') }}" class="d-inline m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="gj-nav-box bg-transparent border text-start" style="border-color: transparent;">
+                <span class="gj-nav-small">Session</span>
+                <span class="gj-nav-bold">Sign Out</span>
+              </button>
+            </form>
           {% elif session.get('role') == 'vendor' %}
-            <li class="nav-item">
-              <a class="nav-link px-3 text-info fw-semibold" href="{{ url_for('vendor_dashboard') }}">Vendor Panel</a>
-            </li>
+            <a href="{{ url_for('vendor_dashboard') }}" class="gj-nav-box">
+              <span class="gj-nav-small">{{ session.get('shop_name', 'Seller')[:14] }}</span>
+              <span class="gj-nav-bold text-warning">Seller Panel</span>
+            </a>
+            <form method="POST" action="{{ url_for('admin_logout') }}" class="d-inline m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="gj-nav-box bg-transparent border text-start" style="border-color: transparent;">
+                <span class="gj-nav-small">Session</span>
+                <span class="gj-nav-bold">Sign Out</span>
+              </button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('vendor_login') }}" class="gj-nav-box">
+              <span class="gj-nav-small">Hello, Sign in</span>
+              <span class="gj-nav-bold">Seller &amp; Admin</span>
+            </a>
           {% endif %}
 
-          <li class="nav-item ms-lg-2">
-            <a class="btn btn-sm btn-outline-warning rounded-pill px-3" href="{{ url_for('view_cart') }}">
-              <i class="bi bi-bag me-1"></i> Cart
-              {% if session.get('cart') %}
-                <span class="badge bg-danger ms-1">{{ session.get('cart').values()|sum }}</span>
+          <a href="{{ url_for('track_order') }}" class="gj-nav-box d-none d-sm-inline-block">
+            <span class="gj-nav-small">Track &amp; Cancel</span>
+            <span class="gj-nav-bold">Orders</span>
+          </a>
+
+          <a href="{{ url_for('view_cart') }}" class="gj-nav-box d-flex align-items-center gap-1">
+            <div class="position-relative">
+              <i class="bi bi-cart3 fs-3"></i>
+              <span class="gj-cart-count position-absolute top-0 start-50 translate-middle-x" style="margin-top: -4px;">{{ cart_count }}</span>
+            </div>
+            <span class="gj-nav-bold d-none d-lg-inline mt-2">Cart</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECONDARY CATEGORY MENU TAB BAR (#232f3e) -->
+    <nav class="gj-sub-nav mt-2 mt-md-1">
+      <div class="container-fluid px-3 px-lg-4">
+        <div class="gj-cat-strip">
+          <!-- "All" Slide-out Menu Trigger -->
+          <button class="gj-cat-link bg-transparent fw-bold" type="button" data-bs-toggle="offcanvas" data-bs-target="#gjAllCategoriesDrawer" aria-controls="gjAllCategoriesDrawer">
+            <i class="bi bi-list fs-5"></i> All
+          </button>
+
+          <a href="{{ url_for('home') }}" class="gj-cat-link">Home</a>
+          <a href="{{ url_for('product_listing') }}" class="gj-cat-link">Today's Deals</a>
+          <a href="{{ url_for('categories_page') }}" class="gj-cat-link">All Categories</a>
+
+          <!-- Dynamic Category Tabs with Mega-Menu Dropdowns -->
+          {% for cat, sub_dict in nav_categories.items() %}
+            <div class="gj-cat-item">
+              <a href="{{ url_for('product_listing', category=cat) }}" class="gj-cat-link">
+                {{ cat }} {% if sub_dict %}<i class="bi bi-caret-down-fill" style="font-size: 0.65rem; opacity: 0.8;"></i>{% endif %}
+              </a>
+
+              {% if sub_dict %}
+                <div class="gj-mega-dropdown">
+                  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <span class="fw-bold text-dark">{{ cat }}</span>
+                    <a href="{{ url_for('categories_page', category=cat) }}" class="small text-decoration-none" style="color: var(--amz-link);">Browse All &rarr;</a>
+                  </div>
+                  <div class="row g-3">
+                    {% for sub, sub_subs in sub_dict.items() %}
+                      <div class="col-6">
+                        <a href="{{ url_for('product_listing', category=cat, sub_category=sub) }}" class="gj-subcat-title">{{ sub }}</a>
+                        {% for ss in sub_subs %}
+                          <a href="{{ url_for('product_listing', category=cat, sub_category=sub, sub_sub_category=ss) }}" class="gj-subsub-link">{{ ss }}</a>
+                        {% endfor %}
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
               {% endif %}
-            </a>
-          </li>
+            </div>
+          {% endfor %}
+
+          <a href="{{ url_for('vendor_login') }}" class="gj-cat-link ms-auto text-warning fw-semibold d-none d-md-inline-flex">
+            Sell on GjMart
+          </a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- OFFCANVAS "ALL" CATEGORY DRAWER -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="gjAllCategoriesDrawer" aria-labelledby="gjDrawerLabel" style="width: 330px;">
+    <div class="offcanvas-header text-white" style="background-color: var(--amz-navy-sub);">
+      <h5 class="offcanvas-title fw-bold mb-0" id="gjDrawerLabel">
+        <i class="bi bi-person-circle me-2"></i>
+        {% if session.get('username') %}Hello, {{ session.get('username') }}{% else %}Hello, Shopper{% endif %}
+      </h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <div class="p-3 border-bottom">
+        <h6 class="fw-bold text-uppercase small text-muted mb-2">Shop By Department</h6>
+        <div class="accordion accordion-flush" id="drawerCatAccordion">
+          {% for cat, sub_dict in nav_categories.items() %}
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button collapsed fw-semibold py-2 px-1" type="button" data-bs-toggle="collapse" data-bs-target="#drawerCat{{ loop.index }}">
+                  {{ cat }}
+                </button>
+              </h2>
+              <div id="drawerCat{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#drawerCatAccordion">
+                <div class="accordion-body py-2 ps-3">
+                  <a href="{{ url_for('product_listing', category=cat) }}" class="d-block fw-bold text-decoration-none mb-2" style="color: var(--amz-link);">All {{ cat }}</a>
+                  {% for sub, sub_subs in sub_dict.items() %}
+                    <div class="mb-2">
+                      <a href="{{ url_for('product_listing', category=cat, sub_category=sub) }}" class="d-block fw-semibold text-dark text-decoration-none small">{{ sub }}</a>
+                      {% for ss in sub_subs %}
+                        <a href="{{ url_for('product_listing', category=cat, sub_category=sub, sub_sub_category=ss) }}" class="d-block text-muted text-decoration-none small ps-2">&bull; {{ ss }}</a>
+                      {% endfor %}
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="p-3">
+        <h6 class="fw-bold text-uppercase small text-muted mb-2">Programs &amp; Accounts</h6>
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-dark text-decoration-none">All Products</a></li>
+          <li class="mb-2"><a href="{{ url_for('view_cart') }}" class="text-dark text-decoration-none">Your Cart ({{ cart_count }})</a></li>
+          <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-dark text-decoration-none">Seller Central Login</a></li>
+
         </ul>
       </div>
     </div>
-  </nav>
+  </div>
 
-  <div class="container mt-3">
+  <!-- FLASH ALERTS -->
+  <div class="container-fluid px-3 px-lg-4 mt-2">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          <div class="alert alert-{{ category if category in ['success','danger','warning','info'] else 'info' }} alert-dismissible fade show py-2 mb-2 shadow-sm" role="alert">
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
         {% endfor %}
       {% endif %}
     {% endwith %}
   </div>
 
-  <main class="flex-grow-1">
+  <!-- MAIN PAGE CONTENT -->
+  <main id="main-content" class="flex-grow-1">
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="py-5 mt-5">
+  <!-- FOOTER -->
+  <a href="#" class="gj-back-top mt-5">Back to top</a>
+  <footer class="gj-footer pt-5 pb-4">
     <div class="container">
-      <div class="row g-4">
-        <div class="col-lg-4 col-md-6">
-          <h4 class="text-white mb-3">☕ Vache Café</h4>
-          <p class="small text-white-50">Multi-vendor artisan coffee, bakery, and specialty marketplace.</p>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <h6 class="text-white text-uppercase mb-3 fw-bold">Quick Links</h6>
-          <ul class="list-unstyled small">
-            <li class="mb-2"><a href="{{ url_for('home') }}" class="text-decoration-none text-white-50">Home</a></li>
-            <li class="mb-2"><a href="{{ url_for('categories_page') }}" class="text-decoration-none text-white-50">Categories</a></li>
-            <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-decoration-none text-white-50">All Products</a></li>
-            <li class="mb-2"><a href="{{ url_for('view_cart') }}" class="text-decoration-none text-white-50">Cart & Track Orders</a></li>
+      <div class="row g-4 small">
+        <div class="col-6 col-md-3">
+          <h6 class="fw-bold text-white mb-3">Get to Know GjMart</h6>
+          <ul class="list-unstyled">
+            <li class="mb-2"><a href="{{ url_for('home') }}" class="text-light text-decoration-none opacity-75">About GjMart Marketplace</a></li>
+            <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-light text-decoration-none opacity-75">Explore Catalog</a></li>
+            <li class="mb-2"><a href="{{ url_for('categories_page') }}" class="text-light text-decoration-none opacity-75">All Departments</a></li>
           </ul>
         </div>
-        <div class="col-lg-4 col-md-12">
-          <h6 class="text-white text-uppercase mb-3 fw-bold">Contact & Hours</h6>
-          <p class="small text-white-50 mb-1"><i class="bi bi-geo-alt-fill text-warning me-2"></i>142 Artisan Boulevard, Ahmedabad, Gujarat</p>
-          <p class="small text-white-50 mb-1"><i class="bi bi-telephone-fill text-warning me-2"></i>+91 98765 43210</p>
-          <p class="small text-white-50 mb-0"><i class="bi bi-clock-fill text-warning me-2"></i>Mon - Sun: 7:00 AM - 9:00 PM</p>
+        <div class="col-6 col-md-3">
+          <h6 class="fw-bold text-white mb-3">Make Money with Us</h6>
+          <ul class="list-unstyled">
+            <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-light text-decoration-none opacity-75">Sell on GjMart</a></li>
+            <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-light text-decoration-none opacity-75">Vendor Partner Dashboard</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6 class="fw-bold text-white mb-3">Shop by Category</h6>
+          <ul class="list-unstyled">
+            {% for cat in nav_categories.keys() %}
+              <li class="mb-2"><a href="{{ url_for('product_listing', category=cat) }}" class="text-light text-decoration-none opacity-75">{{ cat }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6 class="fw-bold text-white mb-3">Let Us Help You</h6>
+          <ul class="list-unstyled">
+            <li class="mb-2"><a href="{{ url_for('view_cart') }}" class="text-light text-decoration-none opacity-75">Your Shopping Cart</a></li>
+            <li class="mb-2"><a href="{{ url_for('track_order') }}" class="text-light text-decoration-none opacity-75">Track or Cancel Orders</a></li>
+          </ul>
         </div>
       </div>
-      <hr class="border-secondary my-4">
-      <div class="text-center small text-white-50">&copy; 2026 VacheCafé. All rights reserved.</div>
     </div>
   </footer>
+  <div class="gj-footer-bottom py-3 text-center small">
+    <span class="fw-bold text-white fs-6">Gj<span class="gj-logo-accent">Mart</span>.in</span>
+    <span class="ms-2 opacity-75">&copy; 2026 GjMart Multi-Vendor Marketplace. All rights reserved.</span>
+  </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Bootstrap 5 Bundle JS (Cloudflare CDN + Fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    if (typeof bootstrap === 'undefined') {
+      var fallbackScript = document.createElement('script');
+      fallbackScript.src = 'https://unpkg.com/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
+      document.body.appendChild(fallbackScript);
+    }
+  </script>
 </body>
 </html>
