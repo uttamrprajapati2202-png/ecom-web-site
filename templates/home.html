@@ -1,15 +1,15 @@
 {% extends 'base.html' %}
-{% block title %}GjMart.in | Shop Electronics, Fashion, Groceries & More{% endblock %}
+{% block title %}Gj02Mart.in | Shop Electronics, Fashion, Groceries & More{% endblock %}
 
 {% block content %}
 <div class="gj-hero-banner">
   <div class="container">
     <div class="row align-items-center">
       <div class="col-lg-7">
-        <span class="gj-deal-badge text-uppercase mb-2 d-inline-block">Great GjMart Sale 2026</span>
+        <span class="gj-deal-badge text-uppercase mb-2 d-inline-block">Great Gj02Mart Sale 2026</span>
         <h1 class="display-5 fw-bold mb-2">Everything You Need, Delivered Fast</h1>
         <p class="lead mb-4 opacity-90">
-          Shop verified partner stores across Electronics, Fashion, Bags &amp; Gourmet Essentials on GjMart.
+          Shop verified partner stores across Electronics, Fashion, Bags &amp; Gourmet Essentials on Gj02Mart.
         </p>
         <div class="d-flex gap-2 flex-wrap">
           <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4 py-2">Shop All Deals</a>
@@ -47,7 +47,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
         <h4 class="fw-bold mb-0">Today's Featured Deals</h4>
-        <span class="text-muted small">Top-rated picks from verified GjMart sellers</span>
+        <span class="text-muted small">Top-rated picks from verified Gj02Mart sellers</span>
       </div>
       <a href="{{ url_for('product_listing') }}" class="fw-semibold small text-decoration-none" style="color: var(--amz-link);">See all deals &rarr;</a>
     </div>
@@ -64,8 +64,12 @@
 
             <div class="mb-1">
               <span class="gj-deal-badge">Limited time deal</span>
-              <span class="gj-prime-tag ms-1">&#10003; GjMart Fast</span>
+              <span class="gj-prime-tag ms-1">&#10003; Gj02Mart Fast</span>
             </div>
+
+            {% if product.brand %}
+              <span class="text-muted small fw-semibold">{{ product.brand }}</span>
+            {% endif %}
 
             <a href="{{ url_for('product_detail', product_id=product.id) }}" class="gj-product-title small mb-1 text-truncate">
               {{ product.name }}
@@ -78,13 +82,15 @@
 
             <div class="mb-2">
               <span class="fs-5 fw-bold text-dark">₹{{ "%.2f"|format(product.price) }}</span>
-              <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(product.price * 1.25) }}</span>
+              {% if product.mrp and product.mrp > product.price %}
+                <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(product.mrp) }}</span>
+              {% endif %}
             </div>
 
             <div class="mt-auto">
               {% if product.quantity > 0 %}
                 <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="quantity" value="1">
                   <button type="submit" class="btn btn-gj-yellow w-100 py-1">Add to Cart</button>
                 </form>

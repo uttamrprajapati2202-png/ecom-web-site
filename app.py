@@ -1,11 +1,11 @@
-"""GjMart.in - multi-vendor marketplace (Excel-backed).
+"""Gj02Mart.in - multi-vendor marketplace (Excel-backed).
 
 Security & reliability notes
 ----------------------------
 - CSRF token required on every POST.
 - Passwords hashed (werkzeug); legacy plaintext vendor passwords are migrated at startup.
 - SECRET_KEY / admin credentials load from .env or environment variables.
-- Login + checkout + order-lookup rate limiting.
+- Login + checkout + order-lookup + review rate limiting.
 - Excel read-modify-write is serialised with a cross-process file lock.
 - Uploads are verified by file signature, renamed, and size-limited.
 - Customer order lookup needs order number AND mobile number.
@@ -80,6 +80,7 @@ PRODUCTS_EXCEL = os.path.join(EXCEL_FOLDER, "products.xlsx")
 ORDERS_EXCEL = os.path.join(EXCEL_FOLDER, "orders.xlsx")
 VENDORS_EXCEL = os.path.join(EXCEL_FOLDER, "vendors.xlsx")
 LOGS_EXCEL = os.path.join(EXCEL_FOLDER, "logs.xlsx")
+REVIEWS_EXCEL = os.path.join(EXCEL_FOLDER, "reviews.xlsx")
 BACKUP_FOLDER = os.path.join(EXCEL_FOLDER, "backups")
 LOCK_PATH = os.path.join(EXCEL_FOLDER, ".db.lock")
 os.makedirs(EXCEL_FOLDER, exist_ok=True)
@@ -87,7 +88,7 @@ os.makedirs(EXCEL_FOLDER, exist_ok=True)
 MEDIA_UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 os.makedirs(MEDIA_UPLOAD_FOLDER, exist_ok=True)
 
-ENV = os.environ.get("GJMART_ENV", "development").strip().lower()
+ENV = (os.environ.get("GJ02MART_ENV") or os.environ.get("GJMART_ENV") or "development").strip().lower()
 IS_PRODUCTION = ENV == "production"
 
 ALLOWED_IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
@@ -100,8 +101,8 @@ DEFAULT_PRODUCT_IMAGE = "https://images.unsplash.com/photo-1523275335684-37898b6
 DEFAULT_CATEGORY_IMAGE = "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600"
 
 PRODUCT_COLUMNS = [
-    "id", "vendor_id", "name", "category", "sub_category",
-    "sub_sub_category", "price", "description", "features",
+    "id", "vendor_id", "name", "brand", "category", "sub_category",
+    "sub_sub_category", "mrp", "price", "description", "features",
     "image_url", "video_url", "sizes", "quantity", "featured",
 ]
 ORDER_COLUMNS = [
@@ -111,6 +112,10 @@ ORDER_COLUMNS = [
 ]
 VENDOR_COLUMNS = ["vendor_id", "shop_name", "username", "password", "active"]
 LOG_COLUMNS = ["timestamp", "actor_role", "actor_id", "action", "details"]
+REVIEW_COLUMNS = [
+    "review_id", "product_id", "reviewer_name", "rating",
+    "title", "comment", "created_at", "verified_purchase",
+]
 
 STATUS_FLOW = ["Placed", "Confirmed", "Shipped", "Delivered"]
 ALL_STATUSES = STATUS_FLOW + ["Cancelled"]
@@ -128,7 +133,6 @@ TRUE_SET = {"true", "1", "yes", "y"}
 
 # ==================== SECRETS & SUPER ADMIN CREDENTIALS ====================
 
-# Fallback credentials used ONLY when SUPER_ADMIN_USER / SUPER_ADMIN_PASS are not set in env/.env
 DEFAULT_SUPER_ADMIN_USER = "super_admin"
 DEFAULT_SUPER_ADMIN_PASS = "Admin@12345"
 
@@ -173,16 +177,14 @@ app.secret_key = _load_secret_key()
 SUPER_ADMIN_USER, SUPER_ADMIN_HASH = _load_super_admin_credentials()
 DUMMY_HASH = generate_password_hash(secrets.token_hex(8))
 
-# Trust reverse proxy headers (Nginx / Cloudflare / Render / Railway) by default
 if os.environ.get("TRUST_PROXY", "1").strip() == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-# Only enforce Secure cookies when explicitly using HTTPS so HTTP deployments don't silently drop sessions
 USE_SECURE_COOKIES = os.environ.get("SESSION_COOKIE_SECURE", "0").strip() == "1"
 
 app.config.update(
     MAX_CONTENT_LENGTH=60 * 1024 * 1024,
-    SESSION_COOKIE_NAME="gjmart_session",
+    SESSION_COOKIE_NAME="gj02mart_session",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=USE_SECURE_COOKIES,
@@ -423,7 +425,7 @@ def _read_df(path: str, columns: list) -> pd.DataFrame:
     for col in columns:
         if col not in df.columns:
             df[col] = ""
-    df = df.fillna("")
+    df = df[columns].fillna("")
     for col in df.columns:
         df[col] = df[col].astype(str).replace("nan", "")
     return df
@@ -437,6 +439,8 @@ def read_products_df() -> pd.DataFrame:
     df = _read_df(PRODUCTS_EXCEL, PRODUCT_COLUMNS)
     df["id"] = pd.to_numeric(df["id"], errors="coerce").fillna(0).astype(int)
     df["price"] = pd.to_numeric(df["price"], errors="coerce").fillna(0.0).astype(float)
+    df["mrp"] = pd.to_numeric(df["mrp"], errors="coerce").fillna(0.0).astype(float)
+    df.loc[df["mrp"] <= 0, "mrp"] = df["price"]
     df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce").fillna(0).astype(int)
     df["featured"] = df["featured"].map(_to_bool).astype(bool)
     return df
@@ -461,12 +465,22 @@ def read_vendors_df() -> pd.DataFrame:
     return df
 
 
+def read_reviews_df() -> pd.DataFrame:
+    df = _read_df(REVIEWS_EXCEL, REVIEW_COLUMNS)
+    df["review_id"] = pd.to_numeric(df["review_id"], errors="coerce").fillna(0).astype(int)
+    df["product_id"] = pd.to_numeric(df["product_id"], errors="coerce").fillna(0).astype(int)
+    df["rating"] = pd.to_numeric(df["rating"], errors="coerce").fillna(5).astype(int).clip(1, 5)
+    df["verified_purchase"] = df["verified_purchase"].map(_to_bool).astype(bool)
+    return df
+
+
 def ensure_excel_databases():
+    seed_flag = os.environ.get("GJ02MART_SEED_DEMO") or os.environ.get("GJMART_SEED_DEMO") or "1"
     with db_lock():
         if (
             not os.path.exists(PRODUCTS_EXCEL)
             and not os.path.exists(VENDORS_EXCEL)
-            and os.environ.get("GJMART_SEED_DEMO", "1") == "1"
+            and seed_flag == "1"
         ):
             try:
                 import setup_excel
@@ -479,6 +493,7 @@ def ensure_excel_databases():
             (ORDERS_EXCEL, ORDER_COLUMNS),
             (VENDORS_EXCEL, VENDOR_COLUMNS),
             (LOGS_EXCEL, LOG_COLUMNS),
+            (REVIEWS_EXCEL, REVIEW_COLUMNS),
         ):
             if not os.path.exists(path):
                 write_excel_atomic(pd.DataFrame(columns=cols), path)
@@ -512,7 +527,7 @@ def maybe_backup():
         dest = os.path.join(BACKUP_FOLDER, today)
         if not os.path.exists(dest):
             os.makedirs(dest, exist_ok=True)
-            for path in (PRODUCTS_EXCEL, ORDERS_EXCEL, VENDORS_EXCEL, LOGS_EXCEL):
+            for path in (PRODUCTS_EXCEL, ORDERS_EXCEL, VENDORS_EXCEL, LOGS_EXCEL, REVIEWS_EXCEL):
                 if os.path.exists(path):
                     shutil.copy2(path, dest)
         cutoff = (datetime.now() - timedelta(days=BACKUP_KEEP_DAYS)).strftime("%Y-%m-%d")
@@ -586,9 +601,31 @@ def load_orders() -> list:
     return _cached(ORDERS_EXCEL, lambda: read_orders_df().to_dict(orient="records"))
 
 
+def load_reviews() -> list:
+    return _cached(REVIEWS_EXCEL, lambda: read_reviews_df().to_dict(orient="records"))
+
+
 def load_logs(limit: int = 500) -> list:
     rows = _cached(LOGS_EXCEL, lambda: _read_df(LOGS_EXCEL, LOG_COLUMNS).to_dict(orient="records"))
     return rows[::-1][:limit]
+
+
+def get_rating_summary(product_id: int | None = None) -> dict:
+    """Returns {product_id: {'avg': float, 'count': int}} across stored reviews."""
+    grouped: dict[int, list[int]] = {}
+    for r in load_reviews():
+        pid = int(r["product_id"])
+        if product_id is not None and pid != product_id:
+            continue
+        grouped.setdefault(pid, []).append(int(r["rating"]))
+
+    summary = {}
+    for pid, scores in grouped.items():
+        summary[pid] = {
+            "avg": round(sum(scores) / len(scores), 1),
+            "count": len(scores),
+        }
+    return summary
 
 
 def load_storefront_products() -> list:
@@ -732,7 +769,7 @@ def _build_nav_tree() -> dict:
 def inject_storefront_navigation():
     cart = session.get("cart", {})
     cart_count = sum(safe_int(q, 0) for q in cart.values()) if isinstance(cart, dict) else 0
-    return {"nav_categories": _build_nav_tree(), "cart_count": cart_count, "site_name": "GjMart"}
+    return {"nav_categories": _build_nav_tree(), "cart_count": cart_count, "site_name": "Gj02Mart"}
 
 
 # ==================== REQUEST HOOKS ====================
@@ -894,7 +931,12 @@ def home():
     category_cards = [
         {"name": c, "image": images.get(c) or DEFAULT_CATEGORY_IMAGE, "count": n} for c, n in counts.items()
     ]
-    return render_template("home.html", featured_products=featured_products, category_cards=category_cards)
+    return render_template(
+        "home.html",
+        featured_products=featured_products,
+        category_cards=category_cards,
+        ratings=get_rating_summary(),
+    )
 
 
 @app.route("/categories")
@@ -969,7 +1011,7 @@ def product_listing():
         tokens = q_raw.lower().split()
         def haystack(p):
             return " ".join(p.get(f, "") for f in
-                            ("name", "description", "features", "category", "sub_category", "sub_sub_category")).lower()
+                            ("name", "brand", "description", "features", "category", "sub_category", "sub_sub_category")).lower()
         filtered = [p for p in filtered if all(t in haystack(p) for t in tokens)]
     if min_price is not None:
         filtered = [p for p in filtered if p["price"] >= min_price]
@@ -1012,6 +1054,7 @@ def product_listing():
         sort_by=sort_by,
         min_price=_arg("min_price", 12),
         max_price=_arg("max_price", 12),
+        ratings=get_rating_summary(),
     )
 
 
@@ -1026,13 +1069,93 @@ def product_detail(product_id):
     product["gallery_images"] = split_csv(product.get("image_url", "")) or [DEFAULT_PRODUCT_IMAGE]
     product["features_list"] = [f.strip() for f in product.get("features", "").replace("|", ",").split(",") if f.strip()]
     product["sizes_list"] = split_csv(product.get("sizes", "")) or ["Standard"]
-    product["shop_name"] = vendors.get(product.get("vendor_id"), "GjMart Verified Seller")
+    product["shop_name"] = vendors.get(product.get("vendor_id"), "Gj02Mart Verified Seller")
+
+    mrp = safe_float(product.get("mrp"), product["price"])
+    price = safe_float(product.get("price"), 0.0)
+    product["mrp"] = max(mrp, price)
+    product["discount_pct"] = int(round(((product["mrp"] - price) / product["mrp"]) * 100)) if product["mrp"] > price > 0 else 0
+
+    product_reviews = sorted(
+        (r for r in load_reviews() if r["product_id"] == product_id),
+        key=lambda r: r["review_id"],
+        reverse=True,
+    )
+    rating_info = get_rating_summary(product_id).get(product_id, {"avg": 0.0, "count": 0})
 
     related = sorted(
         (p for p in products if p["category"] == product["category"] and p["id"] != product_id),
         key=lambda p: (p["quantity"] <= 0, p["sub_category"] != product["sub_category"]),
     )[:4]
-    return render_template("product_detail.html", product=product, related=related)
+    return render_template(
+        "product_detail.html",
+        product=product,
+        related=related,
+        reviews=product_reviews,
+        rating_info=rating_info,
+        ratings=get_rating_summary(),
+    )
+
+
+@app.route("/product/<int:product_id>/review", methods=["POST"])
+def add_product_review(product_id):
+    product = next((p for p in load_storefront_products() if p["id"] == product_id), None)
+    if not product:
+        abort(404)
+
+    if rate_count("review", client_ip(), 3600) >= 10:
+        flash("Too many reviews submitted from this device. Please try again later.", "danger")
+        return redirect(url_for("product_detail", product_id=product_id))
+
+    reviewer_name = clean_text(request.form.get("reviewer_name"), 60)
+    phone = normalize_phone(request.form.get("reviewer_phone"))
+    rating = safe_int(request.form.get("rating"), 0)
+    title = clean_text(request.form.get("title"), 100)
+    comment = clean_text(request.form.get("comment"), 1000)
+
+    if len(reviewer_name) < 2:
+        flash("Please enter your name.", "warning")
+        return redirect(url_for("product_detail", product_id=product_id))
+    if rating not in {1, 2, 3, 4, 5}:
+        flash("Please select a star rating between 1 and 5.", "warning")
+        return redirect(url_for("product_detail", product_id=product_id))
+    if len(comment) < 5:
+        flash("Please write at least a short review comment.", "warning")
+        return redirect(url_for("product_detail", product_id=product_id))
+
+    verified = False
+    if phone:
+        key = phone_key(phone)
+        verified = any(
+            o["product_id"] == product_id
+            and o["status"] != "Cancelled"
+            and phone_key(o["customer_phone"]) == key
+            for o in load_orders()
+        )
+
+    try:
+        with db_lock():
+            df = read_reviews_df()
+            next_id = int(df["review_id"].max()) + 1 if not df.empty else 1
+            row = pd.DataFrame([{
+                "review_id": next_id,
+                "product_id": product_id,
+                "reviewer_name": reviewer_name,
+                "rating": rating,
+                "title": title or f"{rating}-Star Review",
+                "comment": comment,
+                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "verified_purchase": verified,
+            }])
+            write_excel_atomic(pd.concat([df, row], ignore_index=True), REVIEWS_EXCEL)
+    except (PermissionError, TimeoutError):
+        flash("The store is busy right now. Please try again in a few seconds.", "danger")
+        return redirect(url_for("product_detail", product_id=product_id))
+
+    rate_add("review", client_ip())
+    log_activity("customer", reviewer_name, "ADD_REVIEW", f"Reviewed Product #{product_id} ({rating}/5)")
+    flash("Thank you! Your rating and review have been published.", "success")
+    return redirect(url_for("product_detail", product_id=product_id) + "#customer-reviews")
 
 
 # ==================== CART & CHECKOUT ====================
@@ -1105,7 +1228,7 @@ def add_to_cart(product_id):
     if new_qty >= min(product["quantity"], MAX_QTY_PER_ITEM):
         flash(f"Added {product['name']} ({size}). Maximum available quantity is in your cart.", "info")
     else:
-        flash(f"Added {product['name']} ({size}) to your GjMart Cart!", "success")
+        flash(f"Added {product['name']} ({size}) to your Gj02Mart Cart!", "success")
     return redirect_back("view_cart")
 
 
@@ -1365,7 +1488,7 @@ def _handle_login(portal_mode: str, endpoint: str, title: str, vendor_only: bool
             flash(f"Welcome {session.get('shop_name')}! Session valid for 24 hours.", "success")
             return redirect(url_for("vendor_dashboard"))
         if result == "disabled":
-            flash("Your seller account is disabled. Contact the GjMart administrator.", "danger")
+            flash("Your seller account is disabled. Contact the Gj02Mart administrator.", "danger")
             return redirect(url_for(endpoint))
 
         rate_add("login_user", user_key)
@@ -1384,12 +1507,12 @@ def _handle_login(portal_mode: str, endpoint: str, title: str, vendor_only: bool
 
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
-    return _handle_login("any", "admin_login", "GjMart Seller & Admin Sign-In", False)
+    return _handle_login("any", "admin_login", "Gj02Mart Seller & Admin Sign-In", False)
 
 
 @app.route("/vendor/login", methods=["GET", "POST"])
 def vendor_login():
-    return _handle_login("vendor_only", "vendor_login", "GjMart Seller Central Login", True)
+    return _handle_login("vendor_only", "vendor_login", "Gj02Mart Seller Central Login", True)
 
 
 @app.route("/admin/logout", methods=["POST"])
@@ -1541,7 +1664,13 @@ def toggle_vendor(vendor_id):
 @app.route("/super-admin/download/<file_type>")
 @super_admin_required
 def download_excel_file(file_type):
-    targets = {"products": PRODUCTS_EXCEL, "orders": ORDERS_EXCEL, "vendors": VENDORS_EXCEL, "logs": LOGS_EXCEL}
+    targets = {
+        "products": PRODUCTS_EXCEL,
+        "orders": ORDERS_EXCEL,
+        "vendors": VENDORS_EXCEL,
+        "logs": LOGS_EXCEL,
+        "reviews": REVIEWS_EXCEL,
+    }
     target = targets.get(file_type)
     if not target or not os.path.exists(target):
         flash("Requested Excel file not found.", "warning")
@@ -1591,12 +1720,18 @@ def _dashboard_redirect():
 
 def _parse_product_form():
     f = request.form
+    price = safe_float(f.get("price"), 0.0)
+    raw_mrp = safe_float(f.get("mrp"), 0.0)
+    mrp = raw_mrp if raw_mrp > 0 else price
+
     data = {
         "name": clean_text(f.get("name"), 150),
+        "brand": clean_text(f.get("brand"), 80),
         "category": clean_text(f.get("category"), 60),
         "sub_category": clean_text(f.get("sub_category"), 60),
         "sub_sub_category": clean_text(f.get("sub_sub_category"), 60),
-        "price": safe_float(f.get("price"), 0.0),
+        "mrp": mrp,
+        "price": price,
         "quantity": safe_int(f.get("quantity"), -1),
         "sizes": normalize_sizes(f.get("sizes")),
         "features": clean_text(f.get("features"), 1000),
@@ -1605,10 +1740,14 @@ def _parse_product_form():
     error = None
     if not data["name"]:
         error = "Product name is required."
+    elif not data["brand"]:
+        error = "Brand name is required."
     elif not data["category"] or not data["sub_category"]:
         error = "Category and Sub-Category are required."
     elif not 0 < data["price"] <= 10_000_000:
-        error = "Enter a valid price greater than 0."
+        error = "Enter a valid selling price greater than 0."
+    elif not data["price"] <= data["mrp"] <= 10_000_000:
+        error = "MRP must be greater than or equal to the selling price."
     elif not 0 <= data["quantity"] <= 1_000_000:
         error = "Enter a valid stock quantity."
     return data, error
@@ -1648,7 +1787,7 @@ def add_product():
         return _dashboard_redirect()
 
     log_activity(session.get("role"), _actor_id(), "ADD_PRODUCT",
-                 f"Added Product #{next_id} '{data['name']}' for {vendor_id} (Rs.{data['price']:.2f}, Qty: {data['quantity']})")
+                 f"Added Product #{next_id} '{data['name']}' ({data['brand']}) for {vendor_id} (MRP: Rs.{data['mrp']:.2f}, Price: Rs.{data['price']:.2f}, Qty: {data['quantity']})")
     flash(f"Product '{data['name']}' added successfully!" + (f" ({skipped} file(s) were skipped: wrong type or too large.)" if skipped else ""),
           "warning" if skipped else "success")
     return _dashboard_redirect()

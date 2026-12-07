@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Departments & Categories | GjMart.in{% endblock %}
+{% block title %}Departments & Categories | Gj02Mart.in{% endblock %}
 
 {% block content %}
 <div class="container my-4">
   <nav aria-label="breadcrumb" class="small mb-3">
     <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none">GjMart</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none">Gj02Mart</a></li>
       <li class="breadcrumb-item"><a href="{{ url_for('categories_page') }}" class="text-decoration-none">Departments</a></li>
       {% if current_category %}
         <li class="breadcrumb-item"><a href="{{ url_for('categories_page', category=current_category) }}" class="text-decoration-none">{{ current_category }}</a></li>

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Shop Products | GjMart.in{% endblock %}
+{% block title %}Shop Products | Gj02Mart.in{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-3 px-lg-4 my-4">
@@ -98,7 +98,9 @@
                 <img src="{{ display_img }}" class="w-100 h-100 rounded" alt="{{ product.name }}" loading="lazy" style="object-fit: cover;">
               </a>
 
-              <span class="text-muted small">{{ product.category }}{% if product.sub_category %} &bull; {{ product.sub_category }}{% endif %}</span>
+              <span class="text-muted small">
+                {% if product.brand %}<strong>{{ product.brand }}</strong> &bull; {% endif %}{{ product.category }}{% if product.sub_category %} &bull; {{ product.sub_category }}{% endif %}
+              </span>
               <a href="{{ url_for('product_detail', product_id=product.id) }}" class="gj-product-title mb-1">
                 {{ product.name }}
               </a>
@@ -110,7 +112,9 @@
 
               <div class="mb-1">
                 <span class="fs-4 fw-bold text-dark">₹{{ "%.2f"|format(product.price) }}</span>
-                <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(product.price * 1.2) }}</span>
+                {% if product.mrp and product.mrp > product.price %}
+                  <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(product.mrp) }}</span>
+                {% endif %}
               </div>
 
               <p class="text-muted small mb-3">
@@ -124,7 +128,7 @@
               <div class="mt-auto d-grid gap-2">
                 {% if product.quantity > 0 %}
                   <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="quantity" value="1">
                     <button type="submit" class="btn btn-gj-yellow w-100">Add to Cart</button>
                   </form>
@@ -136,7 +140,7 @@
         {% else %}
           <div class="col-12">
             <div class="gj-card p-5 text-center">
-              <h5 class="fw-bold">No matching products found on GjMart</h5>
+              <h5 class="fw-bold">No matching products found on Gj02Mart</h5>
               <p class="text-muted small">Try checking your spelling or browse all departments.</p>
               <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4">Reset Search</a>
             </div>

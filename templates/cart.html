@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
-{% block title %}Shopping Cart | GjMart.in{% endblock %}
+{% block title %}Shopping Cart | Gj02Mart.in{% endblock %}
 
 {% block content %}
 <div class="container my-4">
-  <h3 class="fw-bold mb-3">GjMart Shopping Cart</h3>
+  <h3 class="fw-bold mb-3">Gj02Mart Shopping Cart</h3>
 
   {% if cart_items %}
     <div class="row g-4">
@@ -101,9 +101,9 @@
     </div>
   {% else %}
     <div class="gj-card text-center py-5 shadow-sm">
-      <h4 class="fw-bold mb-2">Your GjMart Cart is empty</h4>
+      <h4 class="fw-bold mb-2">Your Gj02Mart Cart is empty</h4>
       <p class="text-muted small mb-3">Shop today's deals across electronics, fashion, and daily essentials.</p>
-      <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4">Shop GjMart Deals</a>
+      <a href="{{ url_for('product_listing') }}" class="btn btn-gj-yellow px-4">Shop Gj02Mart Deals</a>
     </div>
   {% endif %}
 

@@ -486,3 +486,30 @@ textarea:focus-visible {
   html { scroll-behavior: auto; }
   .gj-card, .btn-gj-yellow, .btn-gj-orange { transition: none; }
 }
+
+
+/* Cart Counter Badge */
+.gj-cart-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 6px;
+}
+
+.gj-cart-count {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--amz-orange-hover);
+  color: var(--amz-navy-dark);
+  font-weight: 800;
+  font-size: 0.74rem;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--amz-navy-dark);
+}

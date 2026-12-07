@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}GjMart.in | Online Shopping Marketplace{% endblock %}</title>
+  <title>{% block title %}Gj02Mart.in | Online Shopping Marketplace{% endblock %}</title>
 
   <!-- Bootstrap 5 CSS & Icons (Cloudflare CDN) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Custom GjMart Styles -->
+  <!-- Custom Gj02Mart Styles -->
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -24,8 +24,8 @@
     <div class="container-fluid px-3 px-lg-4">
       <div class="d-flex align-items-center justify-content-between gap-2 gap-lg-3 flex-wrap flex-md-nowrap">
 
-        <!-- CUSTOM GJMART LOGO -->
-        <a class="gj-logo-link" href="{{ url_for('home') }}" aria-label="GjMart Home">
+        <!-- CUSTOM GJ02MART LOGO -->
+        <a class="gj-logo-link" href="{{ url_for('home') }}" aria-label="Gj02Mart Home">
           <svg width="38" height="38" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect width="44" height="44" rx="10" fill="url(#gjGrad)"/>
             <path d="M12 17.5C12 16.3954 12.8954 15.5 14 15.5H30C31.1046 15.5 32 16.3954 32 17.5V31.5C32 33.7091 30.2091 35.5 28 35.5H16C13.7909 35.5 12 33.7091 12 31.5V17.5Z" fill="#131921"/>
@@ -41,11 +41,11 @@
           </svg>
           <div class="gj-logo-wordmark">
             <div>
-              <span class="gj-logo-main">Gj<span class="gj-logo-accent">Mart</span></span><span class="gj-logo-tld">.in</span>
+              <span class="gj-logo-main">Gj<span class="gj-logo-accent">02Mart</span></span><span class="gj-logo-tld">.in</span>
             </div>
-            <svg width="64" height="8" viewBox="0 0 64 8" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-top: -1px;">
-              <path d="M2 2C18 7.5 44 7.5 60 2" stroke="#FF9900" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M56 1L61 2L58.5 6.5" stroke="#FF9900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg width="78" height="8" viewBox="0 0 78 8" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-top: -1px;">
+              <path d="M2 2C22 7.5 54 7.5 74 2" stroke="#FF9900" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M70 1L75 2L72.5 6.5" stroke="#FF9900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
         </a>
@@ -67,7 +67,7 @@
               {% endfor %}
             {% endif %}
           </select>
-          <input type="text" name="q" value="{{ request.args.get('q', '') }}" class="gj-search-input" placeholder="Search GjMart.in for electronics, fashion, groceries...">
+          <input type="text" name="q" value="{{ request.args.get('q', '') }}" class="gj-search-input" placeholder="Search Gj02Mart.in for brands, electronics, fashion, groceries...">
           <button type="submit" class="gj-search-btn" title="Search"><i class="bi bi-search"></i></button>
         </form>
 
@@ -110,9 +110,9 @@
           </a>
 
           <a href="{{ url_for('view_cart') }}" class="gj-nav-box d-flex align-items-center gap-1">
-            <div class="position-relative">
+            <div class="gj-cart-wrap">
               <i class="bi bi-cart3 fs-3"></i>
-              <span class="gj-cart-count position-absolute top-0 start-50 translate-middle-x" style="margin-top: -4px;">{{ cart_count }}</span>
+              <span class="gj-cart-count">{{ cart_count }}</span>
             </div>
             <span class="gj-nav-bold d-none d-lg-inline mt-2">Cart</span>
           </a>
@@ -162,7 +162,7 @@
           {% endfor %}
 
           <a href="{{ url_for('vendor_login') }}" class="gj-cat-link ms-auto text-warning fw-semibold d-none d-md-inline-flex">
-            Sell on GjMart
+            Sell on Gj02Mart
           </a>
         </div>
       </div>
@@ -213,7 +213,6 @@
           <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-dark text-decoration-none">All Products</a></li>
           <li class="mb-2"><a href="{{ url_for('view_cart') }}" class="text-dark text-decoration-none">Your Cart ({{ cart_count }})</a></li>
           <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-dark text-decoration-none">Seller Central Login</a></li>
-
         </ul>
       </div>
     </div>
@@ -244,9 +243,9 @@
     <div class="container">
       <div class="row g-4 small">
         <div class="col-6 col-md-3">
-          <h6 class="fw-bold text-white mb-3">Get to Know GjMart</h6>
+          <h6 class="fw-bold text-white mb-3">Get to Know Gj02Mart</h6>
           <ul class="list-unstyled">
-            <li class="mb-2"><a href="{{ url_for('home') }}" class="text-light text-decoration-none opacity-75">About GjMart Marketplace</a></li>
+            <li class="mb-2"><a href="{{ url_for('home') }}" class="text-light text-decoration-none opacity-75">About Gj02Mart Marketplace</a></li>
             <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-light text-decoration-none opacity-75">Explore Catalog</a></li>
             <li class="mb-2"><a href="{{ url_for('categories_page') }}" class="text-light text-decoration-none opacity-75">All Departments</a></li>
           </ul>
@@ -254,7 +253,7 @@
         <div class="col-6 col-md-3">
           <h6 class="fw-bold text-white mb-3">Make Money with Us</h6>
           <ul class="list-unstyled">
-            <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-light text-decoration-none opacity-75">Sell on GjMart</a></li>
+            <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-light text-decoration-none opacity-75">Sell on Gj02Mart</a></li>
             <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-light text-decoration-none opacity-75">Vendor Partner Dashboard</a></li>
           </ul>
         </div>
@@ -277,8 +276,8 @@
     </div>
   </footer>
   <div class="gj-footer-bottom py-3 text-center small">
-    <span class="fw-bold text-white fs-6">Gj<span class="gj-logo-accent">Mart</span>.in</span>
-    <span class="ms-2 opacity-75">&copy; 2026 GjMart Multi-Vendor Marketplace. All rights reserved.</span>
+    <span class="fw-bold text-white fs-6">Gj<span class="gj-logo-accent">02Mart</span>.in</span>
+    <span class="ms-2 opacity-75">&copy; 2026 Gj02Mart Multi-Vendor Marketplace. All rights reserved.</span>
   </div>
 
   <!-- Bootstrap 5 Bundle JS (Cloudflare CDN + Fallback) -->

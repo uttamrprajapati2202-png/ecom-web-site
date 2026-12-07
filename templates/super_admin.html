@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Super Admin Master Dashboard | GjMart.in{% endblock %}
+{% block title %}Super Admin Master Dashboard | Gj02Mart.in{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-3 px-lg-4 my-4">
   <div class="gj-card p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2 shadow-sm">
     <div>
-      <span class="badge bg-warning text-dark mb-1">GjMart Master Control</span>
+      <span class="badge bg-warning text-dark mb-1">Gj02Mart Master Control</span>
       <h4 class="fw-bold mb-0">Super Admin Dashboard</h4>
     </div>
     <div class="d-flex gap-2 flex-wrap">
@@ -14,7 +14,7 @@
       <a href="{{ url_for('download_excel_file', file_type='vendors') }}" class="btn btn-sm btn-outline-dark">Export Vendors.xlsx</a>
       <a href="{{ url_for('download_excel_file', file_type='logs') }}" class="btn btn-sm btn-outline-dark">Export Logs.xlsx</a>
       <form method="POST" action="{{ url_for('admin_logout') }}" class="m-0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-sm btn-danger">Sign Out</button>
       </form>
     </div>
@@ -54,7 +54,7 @@
       <div class="gj-card p-4 h-100 shadow-sm">
         <h5 class="fw-bold mb-3">Create New Seller Account</h5>
         <form method="POST" action="{{ url_for('create_vendor') }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="mb-2">
             <label class="form-label small fw-semibold">Shop / Store Name *</label>
             <input type="text" name="shop_name" class="form-control form-control-sm" placeholder="e.g. Gujarat Electronics" required>
@@ -100,7 +100,7 @@
                   <td class="text-success fw-bold">₹{{ "%.2f"|format(vb.net_revenue) }}</td>
                   <td>
                     <form method="POST" action="{{ url_for('toggle_vendor', vendor_id=vb.vendor_id) }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <button type="submit" class="btn btn-sm btn-{{ 'success' if vb.active else 'secondary' }}">
                         {{ 'Active' if vb.active else 'Disabled' }}
                       </button>
@@ -119,7 +119,7 @@
   <div class="gj-card p-4 mb-4 shadow-sm">
     <h5 class="fw-bold mb-3">Add Product (Super Admin)</h5>
     <form method="POST" action="{{ url_for('add_product') }}" enctype="multipart/form-data" class="row g-3">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="col-md-3">
         <label class="form-label small fw-semibold">Assign Vendor *</label>
         <select name="vendor_id" class="form-select form-select-sm" required>
@@ -129,18 +129,27 @@
         </select>
       </div>
       <div class="col-md-3">
+        <label class="form-label small fw-semibold">Brand Name *</label>
+        <input type="text" name="brand" class="form-control form-control-sm" placeholder="e.g. Samsung, Nike" required>
+      </div>
+      <div class="col-md-6">
         <label class="form-label small fw-semibold">Product Name *</label>
         <input type="text" name="name" class="form-control form-control-sm" required>
       </div>
-      <div class="col-md-2">
-        <label class="form-label small fw-semibold">Price (₹) *</label>
-        <input type="number" step="0.01" name="price" class="form-control form-control-sm" required>
+
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">MRP (₹) *</label>
+        <input type="number" step="0.01" name="mrp" class="form-control form-control-sm" placeholder="Maximum Retail Price" required>
       </div>
-      <div class="col-md-2">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Selling Price (₹) *</label>
+        <input type="number" step="0.01" name="price" class="form-control form-control-sm" placeholder="Offer Price" required>
+      </div>
+      <div class="col-md-3">
         <label class="form-label small fw-semibold">Stock Qty *</label>
         <input type="number" name="quantity" class="form-control form-control-sm" required>
       </div>
-      <div class="col-md-2 d-flex align-items-end">
+      <div class="col-md-3 d-flex align-items-end">
         <div class="form-check mb-1">
           <input class="form-check-input" type="checkbox" name="featured" id="featAdmin" checked>
           <label class="form-check-label small fw-semibold" for="featAdmin">Featured Deal</label>
@@ -208,9 +217,11 @@
             <tr>
               <th>ID</th>
               <th>Vendor</th>
+              <th>Brand</th>
               <th>Name</th>
               <th>Category</th>
-              <th>Price</th>
+              <th>MRP</th>
+              <th>Selling Price</th>
               <th>Stock</th>
               <th>Featured</th>
               <th class="text-end">Actions</th>
@@ -221,15 +232,17 @@
               <tr>
                 <td class="fw-bold">#{{ p.id }}</td>
                 <td><span class="badge bg-secondary">{{ p.vendor_id }}</span></td>
+                <td>{{ p.brand or '-' }}</td>
                 <td>{{ p.name }}</td>
                 <td>{{ p.category }} &rsaquo; {{ p.sub_category }}</td>
+                <td class="text-muted">₹{{ "%.2f"|format(p.mrp or p.price) }}</td>
                 <td class="fw-bold">₹{{ "%.2f"|format(p.price) }}</td>
                 <td>{{ p.quantity }}</td>
                 <td>{{ 'Yes' if p.featured else 'No' }}</td>
                 <td class="text-end">
                   <a href="{{ url_for('edit_product', product_id=p.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
                   <form method="POST" action="{{ url_for('delete_product', product_id=p.id) }}" class="d-inline">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete product #{{ p.id }}?')">Delete</button>
                   </form>
                 </td>
@@ -271,7 +284,7 @@
                     <span class="text-muted">Locked</span>
                   {% else %}
                   <form method="POST" action="{{ url_for('update_order_status', order_id=o.order_id, product_id=o.product_id) }}" class="d-flex gap-1">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="size" value="{{ o.size }}">
                     <select name="status" class="form-select form-select-sm">
                       {% for st in ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'] %}

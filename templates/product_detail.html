@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}{{ product.name }} | GjMart.in{% endblock %}
+{% block title %}{{ product.name }} | Gj02Mart.in{% endblock %}
 
 {% block content %}
 <div class="container my-4">
   <nav aria-label="breadcrumb" class="small mb-3">
     <ol class="breadcrumb mb-0">
-      <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none">GjMart</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none">Gj02Mart</a></li>
       <li class="breadcrumb-item"><a href="{{ url_for('product_listing', category=product.category) }}" class="text-decoration-none">{{ product.category }}</a></li>
       {% if product.sub_category %}
         <li class="breadcrumb-item"><a href="{{ url_for('product_listing', category=product.category, sub_category=product.sub_category) }}" class="text-decoration-none">{{ product.sub_category }}</a></li>
@@ -43,6 +43,11 @@
 
       <!-- CENTER PRODUCT SPECS -->
       <div class="col-lg-4">
+        {% if product.brand %}
+          <a href="{{ url_for('product_listing', q=product.brand) }}" class="small fw-semibold text-decoration-none d-inline-block mb-1" style="color: var(--amz-link);">
+            Brand: {{ product.brand }}
+          </a>
+        {% endif %}
         <h3 class="fw-bold mb-1">{{ product.name }}</h3>
         <p class="small mb-2" style="color: var(--amz-link);">
           Visit the <strong>{{ product.shop_name }}</strong> Store
@@ -54,12 +59,18 @@
         </div>
 
         <div class="mb-3">
-          <span class="gj-deal-badge mb-1 d-inline-block">GjMart Choice</span>
+          <span class="gj-deal-badge mb-1 d-inline-block">Gj02Mart Choice</span>
           <div class="d-flex align-items-baseline gap-2">
-            <span class="text-danger fs-5">-20%</span>
+            {% if product.discount_pct > 0 %}
+              <span class="text-danger fs-5">-{{ product.discount_pct }}%</span>
+            {% endif %}
             <span class="fs-2 fw-bold text-dark">₹{{ "%.2f"|format(product.price) }}</span>
           </div>
-          <span class="text-muted small">M.R.P.: <del>₹{{ "%.2f"|format(product.price * 1.25) }}</del> &bull; Inclusive of all taxes</span>
+          {% if product.mrp > product.price %}
+            <span class="text-muted small">M.R.P.: <del>₹{{ "%.2f"|format(product.mrp) }}</del> &bull; Inclusive of all taxes</span>
+          {% else %}
+            <span class="text-muted small">Inclusive of all taxes</span>
+          {% endif %}
         </div>
 
         {% if product.features_list %}
@@ -83,7 +94,7 @@
       <div class="col-lg-3">
         <div class="border rounded p-3 bg-white">
           <h4 class="fw-bold mb-1">₹{{ "%.2f"|format(product.price) }}</h4>
-          <p class="small mb-2"><span class="gj-prime-tag">&#10003; GjMart Fast</span> FREE Delivery</p>
+          <p class="small mb-2"><span class="gj-prime-tag">&#10003; Gj02Mart Fast</span> FREE Delivery</p>
 
           <div class="mb-3">
             {% if product.quantity > 0 %}
@@ -96,7 +107,7 @@
 
           {% if product.quantity > 0 %}
             <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <div class="mb-2">
                 <label class="form-label fw-semibold small mb-1">Option / Size:</label>
                 <select name="size" class="form-select form-select-sm">
@@ -117,7 +128,7 @@
           {% endif %}
 
           <div class="small text-muted border-top pt-2 mt-2">
-            <div>Ships from: <strong>GjMart Logistics</strong></div>
+            <div>Ships from: <strong>Gj02Mart Logistics</strong></div>
             <div>Sold by: <strong>{{ product.shop_name }}</strong></div>
           </div>
         </div>
@@ -134,8 +145,14 @@
           <div class="col-6 col-md-3">
             <div class="gj-card h-100 p-3">
               <img src="{{ r_img }}" class="w-100 rounded mb-2" style="height: 160px; object-fit: cover;">
+              {% if r.brand %}<div class="text-muted small">{{ r.brand }}</div>{% endif %}
               <a href="{{ url_for('product_detail', product_id=r.id) }}" class="gj-product-title small d-block text-truncate">{{ r.name }}</a>
-              <div class="fw-bold text-dark mt-1">₹{{ "%.2f"|format(r.price) }}</div>
+              <div class="mt-1">
+                <span class="fw-bold text-dark">₹{{ "%.2f"|format(r.price) }}</span>
+                {% if r.mrp and r.mrp > r.price %}
+                  <span class="text-muted text-decoration-line-through small ms-1">₹{{ "%.0f"|format(r.mrp) }}</span>
+                {% endif %}
+              </div>
             </div>
           </div>
         {% endfor %}
