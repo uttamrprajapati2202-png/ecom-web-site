@@ -1361,22 +1361,30 @@ def order_success():
 
 # ==================== ORDER TRACKING & CUSTOMER CANCELLATION ====================
 
-def _render_tracking(order_id_raw: str, phone_raw: str):
-    order_id = safe_int(order_id_raw, 0)
+def _render_tracking(phone_raw: str):
     phone = normalize_phone(phone_raw)
-    ctx = {"order_id_input": order_id_raw, "phone_input": phone_raw, "order": None, "searched": True}
+    ctx = {"phone_input": phone_raw, "orders": [], "searched": True}
 
     if rate_count("lookup", client_ip(), 600) >= 20:
         flash("Too many lookups. Please wait a few minutes and try again.", "danger")
-        return render_template("track_order.html", **{**ctx, "searched": False})
+        return render_template("track_order.html", status_flow=STATUS_FLOW, **{**ctx, "searched": False})
     rate_add("lookup", client_ip())
 
-    if order_id and phone:
+    if phone:
         key = phone_key(phone)
-        lines = [o for o in load_orders() if o["order_id"] == order_id and phone_key(o["customer_phone"]) == key]
-        if lines:
-            ctx["order"] = {
-                "order_id": order_id,
+        matching_rows = [o for o in load_orders() if phone_key(o["customer_phone"]) == key]
+
+        # Group order lines by order_id (newest orders first)
+        grouped = {}
+        for row in matching_rows:
+            oid = row["order_id"]
+            grouped.setdefault(oid, []).append(row)
+
+        orders_list = []
+        for oid in sorted(grouped.keys(), reverse=True):
+            lines = grouped[oid]
+            orders_list.append({
+                "order_id": oid,
                 "date": lines[0]["order_date"],
                 "customer_name": lines[0]["customer_name"],
                 "address": lines[0]["customer_address"],
@@ -1384,16 +1392,23 @@ def _render_tracking(order_id_raw: str, phone_raw: str):
                 "lines": lines,
                 "total": round(sum(o["subtotal"] for o in lines if o["status"] != "Cancelled"), 2),
                 "can_cancel": any(o["status"] in CUSTOMER_CANCELLABLE for o in lines),
-            }
+            })
+        ctx["orders"] = orders_list
+
     return render_template("track_order.html", status_flow=STATUS_FLOW, **ctx)
 
 
 @app.route("/track", methods=["GET", "POST"])
 def track_order():
     if request.method == "POST":
-        return _render_tracking(request.form.get("order_id", ""), request.form.get("phone", ""))
-    return render_template("track_order.html", order=None, searched=False,
-                           order_id_input="", phone_input="", status_flow=STATUS_FLOW)
+        return _render_tracking(request.form.get("phone", ""))
+    return render_template(
+        "track_order.html",
+        orders=[],
+        searched=False,
+        phone_input="",
+        status_flow=STATUS_FLOW,
+    )
 
 
 @app.route("/track/cancel", methods=["POST"])
@@ -1432,7 +1447,7 @@ def cancel_customer_order():
                       + (f" {kept} item(s) already shipped/delivered were not cancelled." if kept else ""), "success")
     except (PermissionError, TimeoutError):
         flash("The store is busy right now. Please try again in a few seconds.", "danger")
-    return _render_tracking(str(order_id), phone)
+    return _render_tracking(phone)
 
 
 # ==================== AUTHENTICATION ====================
