@@ -24,6 +24,9 @@
     <div class="container-fluid px-3 px-lg-4">
       <div class="d-flex align-items-center justify-content-between gap-2 gap-lg-3 flex-wrap flex-md-nowrap">
 
+        {# Logo is hidden on the admin and seller pages #}
+        {% set admin_pages = ['admin_login', 'vendor_login', 'change_password', 'super_admin_dashboard', 'vendor_dashboard', 'edit_product'] %}
+        {% if request.endpoint not in admin_pages %}
         <!-- CUSTOM GJ02MART LOGO -->
         <a class="gj-logo-link" href="{{ url_for('home') }}" aria-label="Gj02Mart Home">
           <svg width="38" height="38" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -49,6 +52,7 @@
             </svg>
           </div>
         </a>
+        {% endif %}
 
         <!-- Deliver To Location Tag -->
         <a href="{{ url_for('view_cart') }}" class="gj-nav-box d-none d-xl-inline-block">
@@ -62,7 +66,7 @@
             <option value="">All Categories</option>
             {% if nav_categories %}
               {% set current_cat = request.args.get('category', '').strip().lower() %}
-              {% for cat in nav_categories %}
+              {% for cat in nav_categories.keys() %}
                 <option value="{{ cat }}" {% if current_cat == cat.lower() %}selected{% endif %}>{{ cat }}</option>
               {% endfor %}
             {% endif %}
@@ -100,7 +104,7 @@
           {% else %}
             <a href="{{ url_for('vendor_login') }}" class="gj-nav-box">
               <span class="gj-nav-small">Hello, Sign in</span>
-              <span class="gj-nav-bold">Seller &amp; Admin</span>
+              <span class="gj-nav-bold">Seller</span>
             </a>
           {% endif %}
 
@@ -132,6 +136,11 @@
           <a href="{{ url_for('home') }}" class="gj-cat-link">Home</a>
           <a href="{{ url_for('product_listing') }}" class="gj-cat-link">Today's Deals</a>
           <a href="{{ url_for('categories_page') }}" class="gj-cat-link">All Categories</a>
+
+          <!-- 3D Virtual Try-On Studio Link -->
+          <a href="{{ url_for('tryon.tryon_page') }}" class="gj-cat-link text-warning fw-semibold">
+            <i class="bi bi-badge-3d"></i> 3D Try-On
+          </a>
 
           <!-- Dynamic Category Tabs with Mega-Menu Dropdowns -->
           {% for cat, sub_dict in nav_categories.items() %}
@@ -210,8 +219,10 @@
       <div class="p-3">
         <h6 class="fw-bold text-uppercase small text-muted mb-2">Programs &amp; Accounts</h6>
         <ul class="list-unstyled mb-0">
+          <li class="mb-2"><a href="{{ url_for('tryon.tryon_page') }}" class="text-dark text-decoration-none fw-semibold"><i class="bi bi-badge-3d text-warning me-1"></i> 3D Virtual Try-On Studio</a></li>
           <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-dark text-decoration-none">All Products</a></li>
           <li class="mb-2"><a href="{{ url_for('view_cart') }}" class="text-dark text-decoration-none">Your Cart ({{ cart_count }})</a></li>
+          <li class="mb-2"><a href="{{ url_for('track_order') }}" class="text-dark text-decoration-none">Track &amp; Cancel Orders</a></li>
           <li class="mb-2"><a href="{{ url_for('vendor_login') }}" class="text-dark text-decoration-none">Seller Central Login</a></li>
         </ul>
       </div>
@@ -248,6 +259,7 @@
             <li class="mb-2"><a href="{{ url_for('home') }}" class="text-light text-decoration-none opacity-75">About Gj02Mart Marketplace</a></li>
             <li class="mb-2"><a href="{{ url_for('product_listing') }}" class="text-light text-decoration-none opacity-75">Explore Catalog</a></li>
             <li class="mb-2"><a href="{{ url_for('categories_page') }}" class="text-light text-decoration-none opacity-75">All Departments</a></li>
+            <li class="mb-2"><a href="{{ url_for('tryon.tryon_page') }}" class="text-warning text-decoration-none">3D Virtual Try-On</a></li>
           </ul>
         </div>
         <div class="col-6 col-md-3">

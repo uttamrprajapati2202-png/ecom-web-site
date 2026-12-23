@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% block title %}3D Virtual Try-On Studio | Gj02Mart.in{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 my-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <span class="badge bg-warning text-dark mb-1">Gj02Mart AI Studio</span>
+      <h4 class="fw-bold mb-0">3D Virtual Try-On</h4>
+      <p class="text-muted small mb-0">Upload a face photo and click body parts or items to preview products in 3D.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('product_listing') }}" class="btn btn-sm btn-outline-dark">Back to Catalog</a>
+      <a href="{{ url_for('view_cart') }}" class="btn btn-sm btn-gj-yellow">View Cart ({{ cart_count }})</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- LEFT: 3D AVATAR CANVAS -->
+    <div class="col-lg-7">
+      <div class="gj-card shadow-sm p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div class="small fw-semibold">
+            <span id="statusDot" class="text-success">&#9679;</span>
+            <span id="statusText">3D Avatar Ready — Click a body part or choose an item</span>
+          </div>
+          <div class="d-flex gap-2 align-items-center">
+            <label for="faceUpload" class="btn btn-sm btn-dark mb-0" style="cursor:pointer;">
+              <i class="bi bi-camera me-1"></i> Upload Face Photo
+            </label>
+            <input type="file" id="faceUpload" accept="image/jpeg,image/png,image/webp" class="d-none">
+          </div>
+        </div>
+
+        <div id="threeContainer" class="rounded border position-relative" style="width:100%; height:500px; background: radial-gradient(circle at center, #f8fafc 0%, #dbeafe 100%); overflow:hidden;">
+          <div class="position-absolute bottom-0 start-0 m-2 px-2 py-1 bg-white bg-opacity-75 rounded small text-muted" style="pointer-events:none; z-index:2;">
+            Drag to rotate &bull; Scroll to zoom &bull; Click Head / Torso / Legs / Feet
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: PRODUCT & SLOT SELECTOR -->
+    <div class="col-lg-5">
+      <div class="gj-card shadow-sm p-3">
+        <ul class="nav nav-pills nav-fill mb-3 small" id="slotTabs" role="tablist">
+          {% for slot, label in [('glasses', 'Glasses'), ('shirt', 'T-Shirt'), ('pants', 'Pants'), ('shoes', 'Shoes')] %}
+            <li class="nav-item" role="presentation">
+              <button class="nav-link {% if loop.first %}active{% endif %} fw-semibold py-1"
+                      id="tab-btn-{{ slot }}" data-bs-toggle="pill" data-bs-target="#slot-{{ slot }}" type="button">
+                {{ label }}
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <div class="tab-content" id="slotTabContent">
+          {% for slot, items in catalog.items() %}
+            <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="slot-{{ slot }}" role="tabpanel">
+              <div class="row g-2">
+                {% for item in items %}
+                  <div class="col-6">
+                    <div class="border rounded p-2 h-100 d-flex flex-column justify-content-between bg-light">
+                      <div>
+                        <div class="rounded mb-2" style="height:26px; background-color: {{ item.color }};"></div>
+                        <div class="fw-semibold small">{{ item.name }}</div>
+                        <div class="text-muted small mb-2">₹{{ item.price }}</div>
+                      </div>
+                      <button type="button"
+                              class="btn btn-sm btn-gj-yellow w-100 equip-btn"
+                              data-slot="{{ slot }}"
+                              data-id="{{ item.id }}">
+                        Try On
+                      </button>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-3 equip-btn" data-slot="{{ slot }}" data-id="">
+                Remove {{ slot|capitalize }}
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+
+        <hr class="my-3">
+        <h6 class="fw-bold small mb-2">Currently Equipped</h6>
+        <ul class="list-group list-group-flush small" id="equippedList">
+          <li class="list-group-item d-flex justify-content-between px-0"><span>Glasses</span><strong id="eq-glasses" class="text-muted">None</strong></li>
+          <li class="list-group-item d-flex justify-content-between px-0"><span>T-Shirt</span><strong id="eq-shirt" class="text-muted">Default</strong></li>
+          <li class="list-group-item d-flex justify-content-between px-0"><span>Pants</span><strong id="eq-pants" class="text-muted">Default</strong></li>
+          <li class="list-group-item d-flex justify-content-between px-0"><span>Shoes</span><strong id="eq-shoes" class="text-muted">Default</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js (UMD CDN) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || "";
+  let activeToken = {{ active_token|tojson }};
+
+  const container = document.getElementById("threeContainer");
+  const statusText = document.getElementById("statusText");
+  const statusDot = document.getElementById("statusDot");
+
+  // Scene setup
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+  camera.position.set(0, 1.3, 4.6);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
+  container.appendChild(renderer.domElement);
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(3, 5, 4);
+  scene.add(dirLight);
+
+  // Avatar group
+  const avatar = new THREE.Group();
+  scene.add(avatar);
+
+  // Floor ring
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(1.4, 32),
+    new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.6 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.25;
+  scene.add(floor);
+
+  // Materials
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x374151 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+  const glassesMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6, roughness: 0.2 });
+
+  // Head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 32), skinMat);
+  head.position.y = 1.65;
+  head.userData.slot = "glasses";
+  avatar.add(head);
+
+  // Glasses (hidden until equipped)
+  const glasses = new THREE.Group();
+  const lensGeo = new THREE.BoxGeometry(0.18, 0.1, 0.04);
+  const leftLens = new THREE.Mesh(lensGeo, glassesMat);
+  leftLens.position.set(-0.11, 1.68, 0.29);
+  const rightLens = new THREE.Mesh(lensGeo, glassesMat);
+  rightLens.position.set(0.11, 1.68, 0.29);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.03), glassesMat);
+  bridge.position.set(0, 1.69, 0.29);
+  glasses.add(leftLens, rightLens, bridge);
+  glasses.visible = false;
+  avatar.add(glasses);
+
+  // Torso / T-Shirt
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.36), shirtMat);
+  torso.position.y = 0.85;
+  torso.userData.slot = "shirt";
+  avatar.add(torso);
+
+  // Arms
+  const armGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.78, 16);
+  const leftArm = new THREE.Mesh(armGeo, shirtMat);
+  leftArm.position.set(-0.5, 0.88, 0);
+  leftArm.rotation.z = 0.12;
+  leftArm.userData.slot = "shirt";
+  const rightArm = new THREE.Mesh(armGeo, shirtMat);
+  rightArm.position.set(0.5, 0.88, 0);
+  rightArm.rotation.z = -0.12;
+  rightArm.userData.slot = "shirt";
+  avatar.add(leftArm, rightArm);
+
+  // Pants / Legs
+  const legGeo = new THREE.CylinderGeometry(0.15, 0.12, 1.05, 16);
+  const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+  leftLeg.position.set(-0.2, -0.15, 0);
+  leftLeg.userData.slot = "pants";
+  const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+  rightLeg.position.set(0.2, -0.15, 0);
+  rightLeg.userData.slot = "pants";
+  avatar.add(leftLeg, rightLeg);
+
+  // Shoes
+  const shoeGeo = new THREE.BoxGeometry(0.24, 0.18, 0.42);
+  const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+  leftShoe.position.set(-0.2, -0.78, 0.08);
+  leftShoe.userData.slot = "shoes";
+  const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+  rightShoe.position.set(0.2, -0.78, 0.08);
+  rightShoe.userData.slot = "shoes";
+  avatar.add(leftShoe, rightShoe);
+
+  // Center avatar vertically
+  avatar.position.y = -0.35;
+
+  // Mouse drag rotation
+  let isDragging = false;
+  let prevX = 0;
+  renderer.domElement.addEventListener("pointerdown", (e) => { isDragging = true; prevX = e.clientX; });
+  window.addEventListener("pointerup", () => { isDragging = false; });
+  window.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    avatar.rotation.y += (e.clientX - prevX) * 0.01;
+    prevX = e.clientX;
+  });
+
+  // Scroll zoom
+  renderer.domElement.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camera.position.z = Math.min(8, Math.max(2.6, camera.position.z + e.deltaY * 0.002));
+  }, { passive: false });
+
+  // Raycaster click-to-select body part tab
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  renderer.domElement.addEventListener("click", (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(avatar.children, true);
+    if (hits.length > 0) {
+      const slot = hits[0].object.userData.slot;
+      if (slot) {
+        const tabBtn = document.getElementById(`tab-btn-${slot}`);
+        if (tabBtn && typeof bootstrap !== "undefined") {
+          new bootstrap.Tab(tabBtn).show();
+        }
+      }
+    }
+  });
+
+  // Animation loop
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!isDragging) avatar.rotation.y += 0.002;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Resize handler
+  window.addEventListener("resize", () => {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
+
+  function applyFaceTexture(url) {
+    new THREE.TextureLoader().load(url, (tex) => {
+      head.material = new THREE.MeshStandardMaterial({ map: tex });
+    });
+  }
+
+  function setStatus(text, colorClass) {
+    statusText.textContent = text;
+    statusDot.className = colorClass;
+  }
+
+  // Face photo upload + polling
+  document.getElementById("faceUpload").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("face_image", file);
+    formData.append("csrf_token", CSRF_TOKEN);
+
+    setStatus("Uploading & generating AI avatar...", "text-warning");
+    try {
+      const res = await fetch("/api/v1/avatar/init", {
+        method: "POST",
+        headers: { "X-CSRF-Token": CSRF_TOKEN },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(data.error || "Upload failed.", "text-danger");
+        return;
+      }
+      activeToken = data.avatar_token;
+      const poll = setInterval(async () => {
+        const pRes = await fetch(`/api/v1/avatar/poll/${activeToken}`);
+        const pData = await pRes.json();
+        if (pData.status === "ready") {
+          clearInterval(poll);
+          if (pData.face_texture_url) applyFaceTexture(pData.face_texture_url);
+          setStatus("AI Face Clone Ready!", "text-success");
+        } else if (pData.status === "failed") {
+          clearInterval(poll);
+          setStatus("AI generation failed.", "text-danger");
+        }
+      }, 1500);
+    } catch {
+      setStatus("Network error while uploading.", "text-danger");
+    }
+  });
+
+  // Equip / remove buttons
+  document.querySelectorAll(".equip-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const slot = btn.dataset.slot;
+      const itemId = btn.dataset.id || null;
+      const res = await fetch("/api/v1/tryon/equip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify({ avatar_token: activeToken, slot, item_id: itemId }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const item = data.item;
+      const labelEl = document.getElementById(`eq-${slot}`);
+
+      if (slot === "glasses") {
+        glasses.visible = !!item;
+        if (item) glassesMat.color.set(item.color);
+      } else if (slot === "shirt") {
+        shirtMat.color.set(item ? item.color : "#1d4ed8");
+      } else if (slot === "pants") {
+        pantsMat.color.set(item ? item.color : "#374151");
+      } else if (slot === "shoes") {
+        shoeMat.color.set(item ? item.color : "#111827");
+      }
+      if (labelEl) labelEl.textContent = item ? item.name : "None";
+    });
+  });
+})();
+</script>
+{% endblock %}

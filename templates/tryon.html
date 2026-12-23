@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% block title %}3D Virtual Try-On Studio | Gj02Mart.in{% endblock %}
+
+{% block content %}
+{% set icons = {
+ 'top': '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 3 2 6l2 5 3-1v11h10V10l3 1 2-5-6-3c-1 2-3 3-4 3S9 5 8 3z"/></svg>',
+ 'bottom': '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M6 2h12l2 20h-6l-2-12-2 12H4z"/></svg>',
+ 'shoes': '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M2 15l5-1 3-7 3 5 9 2v5H2z"/></svg>',
+ 'mask': '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M4 9c0-4 4-7 8-7s8 3 8 7v3c0 5-4 10-8 10s-8-5-8-10zm4 0v2h8V9z" fill-rule="evenodd"/></svg>'} %}
+<style>
+  .wd{--gold:#ffbe3b;--pur:#8a3ffc;background:radial-gradient(circle at 70% 30%,#2e1a52 0,#140b26 60%,#0b0614 100%);border:1px solid #3a2368;border-radius:10px;color:#fff;overflow:hidden}
+  .wd-top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:linear-gradient(90deg,#1c1033,#2a1650);border-bottom:2px solid #4b2a8a}
+  .wd-top .t{font-weight:800;letter-spacing:1px}.wd-top a{color:#fff;text-decoration:none;border:1px solid #6b3fc0;padding:4px 12px;border-radius:4px;font-weight:700;font-size:.85rem}
+  .wd-body{display:grid;grid-template-columns:88px minmax(0,1.25fr) 132px minmax(0,1fr);gap:0;min-height:0}
+  .wd-rail{background:#0e0719;padding:10px 8px;display:flex;flex-direction:column;gap:8px;border-right:1px solid #2c1a52}
+  .wd-tab{position:relative;background:#1a0f30;border:2px solid transparent;border-radius:6px;color:#cdbbf0;padding:8px 2px 6px;text-align:center;cursor:pointer;font-size:.68rem;font-weight:700;text-transform:uppercase}
+  .wd-tab.active{border-color:var(--gold);color:#fff;background:#2b1850}
+  .wd-tab .n{position:absolute;right:4px;bottom:3px;font-size:.72rem;color:#fff}
+  .wd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;align-content:start;max-height:640px;overflow-y:auto}
+  .wd-card{background:linear-gradient(180deg,#3a1568,#16082c 80%);border-bottom:4px solid var(--pur);border-radius:3px;cursor:pointer;text-align:center;padding:6px;position:relative;border-top:2px solid transparent}
+  .wd-card:hover{filter:brightness(1.15)}.wd-card.sel{border:2px solid var(--gold);border-bottom:4px solid var(--gold)}
+  .wd-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;background:#0003}
+  .wd-card .nm{font-size:.7rem;line-height:1.2;height:1.7em;overflow:hidden;margin-top:4px}.wd-card .pr{color:var(--gold);font-weight:800;font-size:.8rem}
+  .wd-inc{padding:12px 8px;background:#0e0719aa;border-left:1px solid #2c1a52;border-right:1px solid #2c1a52}
+  .wd-inc h6{border-left:4px solid var(--gold);padding-left:8px;font-weight:800;font-size:.85rem;margin:0 0 10px;background:#0006;line-height:2}
+  .wd-slot{background:linear-gradient(180deg,#2b1250,#120626);border-bottom:4px solid var(--pur);border-radius:3px;margin-bottom:10px;padding:5px;position:relative;cursor:pointer}
+  .wd-slot.empty{background:#0b0514;opacity:.85}.wd-slot .ph{height:64px;display:flex;align-items:center;justify-content:center;color:#5d4a8a}
+  .wd-slot img{width:100%;height:64px;object-fit:cover;border-radius:3px}
+  .wd-slot select{width:100%;margin-top:4px;background:#0e0719;color:#fff;border:1px solid #5b3aa0;border-radius:3px;font-size:.72rem;padding:1px}
+  .wd-slot .x{position:absolute;top:1px;right:3px;background:#000a;color:#fff;border:0;border-radius:50%;width:18px;height:18px;line-height:16px;font-size:.8rem;padding:0}
+  .wd-slot .lb{font-size:.62rem;text-transform:uppercase;color:#bda8ee;margin-bottom:2px}
+  .wd-stage{position:relative;background:radial-gradient(circle at 50% 35%,#3b2a5a,#160f26 75%);display:flex;flex-direction:column}
+  .wd-opts{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:.75rem;color:#fff;z-index:2;pointer-events:none}
+  .wd-opts>*{pointer-events:auto}
+  .wd-name{background:linear-gradient(90deg,#6a2bd8,#3a1a78);color:#fff;padding:3px 14px;font-weight:700;font-size:.8rem;border-radius:2px}
+  #view3d{height:620px;width:100%;cursor:grab;touch-action:none}#view3d:active{cursor:grabbing}
+  .wd-rot{display:flex;justify-content:center;align-items:center;gap:10px;padding:6px;font-size:.75rem;color:#cdbbf0}
+  .wd-rot button{background:#2b1850;border:1px solid #6b3fc0;color:#fff;border-radius:4px;padding:3px 14px;cursor:pointer}
+  .skin-dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff6;padding:0;cursor:pointer}.skin-dot.on{border-color:var(--gold)}
+  .wd-buy{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#140b26;color:#fff}
+  .wd-buy .tot{font-size:1.25rem;font-weight:800;color:var(--gold)}
+  .wd-btn{background:var(--gold);color:#1a0f30;border:0;border-radius:4px;padding:10px 28px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  .wd-btn:disabled{background:#4a4458;color:#9a93a8}.wd-btn.ghost{background:transparent;border:1px solid #6b3fc0;color:#fff;padding:9px 14px}
+  @media(max-width:991px){.wd-body{grid-template-columns:70px 1fr;min-height:0}.wd-inc{grid-column:1/3;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border:0}.wd-inc h6{grid-column:1/5}.wd-slot{margin:0}.wd-stage{grid-column:1/3;order:-1}#view3d{height:460px}.wd-grid{max-height:none}}
+</style>
+
+<div class="container-fluid px-3 px-lg-4 my-4">
+ <div class="wd">
+  <div class="wd-top"><span class="t"><i class="bi bi-badge-3d me-2" style="color:#ffbe3b"></i>VIRTUAL WARDROBE</span>
+    <a href="{{ url_for('view_cart') }}"><i class="bi bi-cart3 me-1"></i>CART ({{ cart_count }})</a></div>
+  <div class="wd-body">
+    <div class="wd-rail" id="tabs">
+      {% for s in slots %}
+        <button type="button" class="wd-tab to-tab {% if loop.first %}active{% endif %}" data-slot="{{ s.key }}">{{ icons[s.key]|safe }}<div>{{ s.label }}</div><span class="n">{{ s.count }}</span></button>
+      {% endfor %}
+    </div>
+    <div class="wd-grid" id="grid"></div>
+    <div class="wd-inc"><h6>INCLUDES</h6><div id="inc" style="display:contents"></div></div>
+    <div class="wd-stage">
+      <div class="wd-opts">
+        <span class="wd-name" id="outName">Your Outfit</span>
+        <div class="d-flex flex-column align-items-end gap-1">
+          <div class="d-flex align-items-center gap-2" id="skins"><span class="opacity-75">Skin</span>
+            <button type="button" class="skin-dot" data-i="0" style="background:#f1c9a5" aria-label="Skin tone 1"></button>
+            <button type="button" class="skin-dot on" data-i="1" style="background:#e0ac84" aria-label="Skin tone 2"></button>
+            <button type="button" class="skin-dot" data-i="2" style="background:#c68a62" aria-label="Skin tone 3"></button>
+            <button type="button" class="skin-dot" data-i="3" style="background:#8d5a3b" aria-label="Skin tone 4"></button></div>
+          <label class="d-flex align-items-center gap-1"><input type="checkbox" id="autoRot" checked> Auto-rotate 360&deg;</label>
+          <label class="d-flex align-items-center gap-1"><input type="checkbox" id="photoTex"> Product photo on clothes</label>
+        </div>
+      </div>
+      <div id="view3d" aria-label="3D outfit preview. Drag to rotate."></div>
+      <div class="wd-rot"><button type="button" id="rotL" aria-label="Rotate left">&#9664;</button><span>Drag to rotate 360&deg; &bull; scroll to zoom</span><button type="button" id="rotReset">Front</button><button type="button" id="rotR" aria-label="Rotate right">&#9654;</button></div>
+      <div class="wd-buy">
+        <div><div class="small opacity-75">Outfit total</div><div class="tot" id="tot">₹0.00</div></div>
+        <div class="d-flex gap-2"><button type="button" class="wd-btn ghost" id="clearBtn">Clear</button><button type="button" class="wd-btn" id="buyBtn" disabled>Buy Outfit</button></div>
+      </div>
+    </div>
+  </div>
+ </div>
+ <div class="small text-muted mt-2">Items go to your cart; you enter delivery details and place the order there.</div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/OrbitControls.js') }}"></script>
+<script>
+const ITEMS = {{ items|tojson }}, SLOTS = {{ slots|tojson }}, CSRF = {{ csrf_token()|tojson }};
+const ICONS = {{ icons|tojson }};
+const sel = {}; let cur = SLOTS[0].key;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr = n => "₹" + Number(n).toFixed(2);
+
+function photoColor(url) {
+  return new Promise(res => {
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { try {
+      const c = document.createElement("canvas"), n = 40; c.width = c.height = n;
+      const x = c.getContext("2d"); x.drawImage(im, 0, 0, n, n);
+      const d = x.getImageData(0, 0, n, n).data; let r = 0, g = 0, b = 0, w = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const R = d[i], G = d[i+1], B = d[i+2], mx = Math.max(R,G,B), mn = Math.min(R,G,B);
+        if (d[i+3] < 128 || mn > 225) continue;
+        const k = (mx - mn) + 8; r += R*k; g += G*k; b += B*k; w += k;
+      }
+      res(w ? "rgb(" + [r,g,b].map(v => Math.round(v/w)).join(",") + ")" : null);
+    } catch (e) { res(null); } };
+    im.onerror = () => res(null); im.src = url;
+  });
+}
+
+function setTab(k) {
+  cur = k;
+  document.querySelectorAll(".to-tab").forEach(x => x.classList.toggle("active", x.dataset.slot === k));
+  renderGrid();
+}
+
+function renderGrid() {
+  const list = ITEMS[cur] || [];
+  $("#grid").innerHTML = list.length ? list.map(p => `
+    <div class="wd-card ${sel[cur] && sel[cur].id === p.id ? 'sel' : ''}" data-id="${p.id}" title="${esc(p.name)}">
+      <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
+      <div class="nm">${esc(p.name)}</div><div class="pr">${inr(p.price)}</div>
+    </div>`).join("")
+    : `<div style="grid-column:1/4" class="p-3 small opacity-75">No in-stock items in this section yet. Sellers can list products whose category or name contains the item type (for example "T-Shirt", "Pant", "Shoes" or "Mask").</div>`;
+}
+
+function renderStage() {
+  let total = 0, rows = "", names = [];
+  SLOTS.forEach(s => {
+    const it = sel[s.key];
+    if (!it) { rows += `<div class="wd-slot empty" data-box="${s.key}"><div class="lb">${esc(s.label)}</div><div class="ph">${ICONS[s.key]}</div></div>`; return; }
+    total += it.price; names.push(it.name);
+    rows += `<div class="wd-slot" data-box="${s.key}"><div class="lb">${esc(s.label)}</div>
+      <img src="${esc(it.image)}" alt=""><button class="x" data-rm="${s.key}" aria-label="Remove">&times;</button>
+      <select data-size="${s.key}">${it.sizes.map(z => `<option ${z === it.size ? 'selected' : ''}>${esc(z)}</option>`).join("")}</select></div>`;
+  });
+  $("#inc").innerHTML = rows;
+  $("#tot").textContent = inr(total);
+  $("#outName").textContent = names.length ? names.length + " item" + (names.length > 1 ? "s" : "") + " selected" : "Your Outfit";
+  $("#buyBtn").disabled = !names.length;
+  if (window.apply3D) window.apply3D(sel);
+}
+
+function render() { renderGrid(); renderStage(); }
+
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-slot]"); if (b) setTab(b.dataset.slot); });
+$("#grid").addEventListener("click", e => {
+  const c = e.target.closest("[data-id]"); if (!c) return;
+  const p = ITEMS[cur].find(x => x.id === +c.dataset.id);
+  if (sel[cur] && sel[cur].id === p.id) delete sel[cur];
+  else {
+    const it = sel[cur] = Object.assign({}, p, { size: p.sizes[0] }), slot = cur;
+    if (!p.named) photoColor(p.image).then(col => { if (col && sel[slot] === it) { it.color = col; renderStage(); } });
+  }
+  render();
+});
+$("#inc").addEventListener("change", e => { const k = e.target.dataset.size; if (k) sel[k].size = e.target.value; });
+$("#inc").addEventListener("click", e => {
+  const x = e.target.closest("[data-rm]"); if (x) { delete sel[x.dataset.rm]; render(); return; }
+  if (e.target.tagName === "SELECT") return;
+  const b = e.target.closest("[data-box]"); if (b) setTab(b.dataset.box);
+});
+$("#clearBtn").onclick = () => { Object.keys(sel).forEach(k => delete sel[k]); render(); };
+
+$("#photoTex").addEventListener("change", renderStage);
+
+$("#buyBtn").onclick = async () => {
+  const btn = $("#buyBtn"); btn.disabled = true; btn.textContent = "Adding...";
+  try {
+    for (const it of Object.values(sel)) {
+      const body = new URLSearchParams({ csrf_token: CSRF, size: it.size, quantity: "1" });
+      const r = await fetch("/cart/add/" + it.id, { method: "POST", body, redirect: "manual", credentials: "same-origin" });
+      if (r.type !== "opaqueredirect" && !r.ok) throw new Error("add failed");
+    }
+    location.href = "{{ url_for('view_cart') }}";
+  } catch (err) {
+    alert("Could not add all items to the cart. Please try again.");
+    btn.disabled = false; btn.textContent = "Buy Outfit";
+  }
+};
+const SKINS = ["#f1c9a5", "#e0ac84", "#c68a62", "#8d5a3b"];
+$("#skins").addEventListener("click", e => {
+  const b = e.target.closest("[data-i]"); if (!b) return;
+  if (window.setSkin) window.setSkin(SKINS[+b.dataset.i]);
+  document.querySelectorAll(".skin-dot").forEach(x => x.classList.toggle("on", x === b));
+});
+
+/* ---------- 3D character (three.js) ---------- */
+(function () {
+  const host = $("#view3d");
+  const fail = msg => { host.innerHTML = '<div class="p-4 text-center small text-white">' + msg + '</div>'; window.apply3D = function () {}; };
+  if (!window.THREE || !THREE.OrbitControls) return fail("The 3D viewer could not load. Please refresh the page.");
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { return fail("Your browser does not support WebGL, so the 3D view is unavailable."); }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
+  host.appendChild(renderer.domElement);
+  const note = document.createElement("div");
+  note.style.cssText = "position:absolute;left:0;right:0;top:45%;text-align:center;color:#cdbbf0;font-size:.85rem;pointer-events:none";
+  note.textContent = "Loading 3D model..."; host.style.position = "relative"; host.appendChild(note);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  const HOME = new THREE.Vector3(0, 1.05, 3.7);
+  camera.position.copy(HOME);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a2a60, 0.5));
+  const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(2.5, 4, 3.2); key.castShadow = true;
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.6, bottom: -0.6, near: 0.5, far: 12 });
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9b6bff, 1.1); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-2, 1.5, 3); scene.add(fill);
+
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.06, 64), new THREE.MeshStandardMaterial({ color: 0x3a2f58, roughness: 0.6, metalness: 0.15 }));
+  plat.position.y = -0.03; plat.receiveShadow = true; scene.add(plat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.012, 8, 96), new THREE.MeshBasicMaterial({ color: 0xa57bff }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.002; scene.add(ring);
+  const fig = new THREE.Group(); scene.add(fig);
+
+  // ---------- materials ----------
+  const DS = THREE.DoubleSide;
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe0ac84, roughness: 0.55, vertexColors: true });
+  const cloth = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.85 : r, side: DS });
+  const M = { top: cloth(0x888888), bottom: cloth(0x888888), shoes: cloth(0x888888, 0.6), mask: cloth(0x222222, 0.9) };
+  const grey = cloth(0x6b6b72, 0.95), white = cloth(0xf2f2f2, 0.55);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+  new THREE.TextureLoader().load("{{ url_for('static', filename='models/eye.png') }}", tex => { tex.encoding = THREE.sRGBEncoding; eyeMat.map = tex; eyeMat.needsUpdate = true; });
+
+  // ---------- decode the packed model ----------
+  const dec = (s, T) => { const bin = atob(s), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new T(u8.buffer); };
+  function geo(m) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(dec(m.p, Float32Array), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(dec(m.n, Int8Array), 3, true));
+    if (m.u) g.setAttribute("uv", new THREE.BufferAttribute(dec(m.u, Float32Array), 2));
+    if (m.c) g.setAttribute("color", new THREE.BufferAttribute(dec(m.c, Uint8Array), 3, true));
+    g.setIndex(new THREE.BufferAttribute(dec(m.i, m.i32 ? Uint32Array : Uint16Array), 1));
+    g.computeBoundingSphere(); return g;
+  }
+  const parts = {};
+  const mesh = (name, mat, shadowCast) => { const m = new THREE.Mesh(geo(MODEL.meshes[name]), mat); m.castShadow = shadowCast !== false; m.receiveShadow = true; fig.add(m); parts[name] = m; return m; };
+  let MODEL = null, ready = false, pending = {};
+
+  // ---------- state -> 3D ----------
+  const loader = new THREE.TextureLoader(); loader.setCrossOrigin("anonymous");
+  function paint(mat, it) {
+    mat.userData.src = it.image;
+    if ($("#photoTex").checked) {
+      loader.load(it.image, tex => {
+        if (mat.userData.src !== it.image || !$("#photoTex").checked) return;
+        tex.encoding = THREE.sRGBEncoding; tex.wrapS = THREE.RepeatWrapping; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
+      }, undefined, () => { mat.map = null; mat.color.set(it.color); mat.needsUpdate = true; });
+    } else { mat.map = null; mat.color.set(it.color); mat.needsUpdate = true; }
+  }
+  function applyNow(s) {
+    ["top", "bottom", "shoes", "mask"].forEach(k => { if (s[k]) paint(M[k], s[k]); });
+    parts.top.visible = !!s.top;
+    parts.pants_long.visible = !!s.bottom && !s.bottom.short;
+    parts.pants_short.visible = !!s.bottom && !!s.bottom.short;
+    parts.default_shorts.visible = !s.bottom;
+    parts.shoe_upper.visible = parts.shoe_sole.visible = !!s.shoes;
+    parts.mask.visible = !!s.mask;
+  }
+  window.apply3D = s => { pending = s; if (ready) applyNow(s); };
+  window.setSkin = hex => skin.color.set(hex);
+
+  fetch("{{ url_for('static', filename='models/human.json') }}").then(r => r.json()).then(data => {
+    MODEL = data;
+    mesh("body", skin); mesh("eyes", eyeMat, false);
+    mesh("top", M.top); mesh("pants_long", M.bottom); mesh("pants_short", M.bottom); mesh("default_shorts", grey);
+    mesh("shoe_upper", M.shoes); mesh("shoe_sole", white); mesh("mask", M.mask);
+    ready = true; note.remove(); applyNow(pending);
+  }).catch(() => { note.textContent = "Could not load the 3D model file (static/models/human.json)."; });
+
+  // ---------- camera, rotation ----------
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: 0.08, minDistance: 1.6, maxDistance: 6, minPolarAngle: 0.5, maxPolarAngle: Math.PI * 0.55, autoRotate: true, autoRotateSpeed: 2.4 });
+  controls.target.set(0, 0.92, 0);
+  let resume = null;
+  const syncAuto = () => { controls.autoRotate = $("#autoRot").checked; };
+  controls.addEventListener("start", () => { controls.autoRotate = false; clearTimeout(resume); });
+  controls.addEventListener("end", () => { clearTimeout(resume); resume = setTimeout(syncAuto, 2500); });
+  $("#autoRot").addEventListener("change", syncAuto);
+  let tween = null;
+  const spin = delta => { tween = { from: fig.rotation.y, to: fig.rotation.y + delta, t0: performance.now() }; };
+  $("#rotL").onclick = () => spin(-Math.PI / 4);
+  $("#rotR").onclick = () => spin(Math.PI / 4);
+  $("#rotReset").onclick = () => { camera.position.copy(HOME); controls.target.set(0, 0.9, 0); fig.rotation.y = 0; tween = null; controls.update(); };
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener("resize", resize);
+  resize();
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (tween) { const k = Math.min(1, (now - tween.t0) / 350), e = 1 - Math.pow(1 - k, 3); fig.rotation.y = tween.from + (tween.to - tween.from) * e; if (k >= 1) tween = null; }
+    controls.update(); renderer.render(scene, camera);
+  })(performance.now());
+  window.tryon3d = { fig: fig, controls: controls, camera: camera };
+})();
+
+render();
+</script>
+{% endblock %}

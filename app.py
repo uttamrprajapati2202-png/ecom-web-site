@@ -1,16 +1,17 @@
-"""Gj02Mart.in - multi-vendor marketplace (Excel-backed).
+"""Gj02Mart.in - multi-vendor marketplace (Excel-backed) + 3D Virtual Try-On.
 
 Security & reliability notes
 ----------------------------
 - CSRF token required on every POST.
 - Passwords hashed (werkzeug); legacy plaintext vendor passwords are migrated at startup.
 - SECRET_KEY / admin credentials load from .env or environment variables.
-- Login + checkout + order-lookup + review rate limiting.
+- Login + checkout + order-lookup + review + virtual try-on rate limiting.
 - Excel read-modify-write is serialised with a cross-process file lock.
 - Uploads are verified by file signature, renamed, and size-limited.
-- Customer order lookup needs order number AND mobile number.
+- Customer order lookup needs mobile number (filtered & grouped by order_id).
 - Excel formula injection is neutralised on every write.
 - Daily automatic backups of all Excel databases.
+- 3D Virtual Try-On Blueprint integrated with Pillow image sanitization.
 """
 import contextlib
 import hmac
@@ -810,7 +811,7 @@ def enforce_session_rules():
     return None
 
 
-_PRIVATE_PREFIXES = ("/admin", "/super-admin", "/vendor", "/track", "/order", "/checkout", "/cart")
+_PRIVATE_PREFIXES = ("/admin", "/super-admin", "/vendor", "/track", "/order", "/checkout", "/cart", "/virtual-tryon", "/api/")
 
 
 @app.after_request
@@ -825,7 +826,7 @@ def set_security_headers(resp):
         "img-src 'self' data: https:; media-src 'self' https:; "
         "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
         "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com; "
-        "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com; "
+        "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net; "
         "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
     )
     if request.path.startswith(_PRIVATE_PREFIXES) or session.get("role"):
@@ -1374,7 +1375,6 @@ def _render_tracking(phone_raw: str):
         key = phone_key(phone)
         matching_rows = [o for o in load_orders() if phone_key(o["customer_phone"]) == key]
 
-        # Group order lines by order_id (newest orders first)
         grouped = {}
         for row in matching_rows:
             oid = row["order_id"]
@@ -1520,7 +1520,7 @@ def _handle_login(portal_mode: str, endpoint: str, title: str, vendor_only: bool
     return render_template("login.html", login_title=title, post_url=url_for(endpoint))
 
 
-@app.route("/admin/login", methods=["GET", "POST"])
+@app.route("/admin_login", methods=["GET", "POST"])
 def admin_login():
     return _handle_login("any", "admin_login", "Gj02Mart Seller & Admin Sign-In", False)
 
@@ -1938,9 +1938,19 @@ def update_order_status(order_id, product_id):
     return _dashboard_redirect()
 
 
+# ==================== REGISTER OPTIONAL 3D VIRTUAL TRY-ON BLUEPRINT ====================
+
+try:
+    from virtual_tryon import tryon_bp, configure_tryon
+    configure_tryon(load_storefront_products, first_image, split_csv)
+    app.register_blueprint(tryon_bp)
+except ImportError as exc:
+    app.logger.warning(f"3D Virtual Try-On blueprint not loaded: {exc}")
+
+
 if __name__ == "__main__":
     app.run(
         host=os.environ.get("HOST", "127.0.0.1"),
-        port=int(os.environ.get("PORT", "5000")),
+            port=int(os.environ.get("PORT", "5000")),
         debug=os.environ.get("FLASK_DEBUG") == "1" and not IS_PRODUCTION,
     )
