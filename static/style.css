@@ -26,6 +26,8 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
@@ -36,6 +38,8 @@ body {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
+  overflow-x: hidden;
+  max-width: 100%;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -45,6 +49,22 @@ body {
   background-color: var(--amz-navy-dark);
   color: #fff;
   padding: 8px 0 0;
+}
+
+.gj-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: nowrap;
+}
+
+.gj-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .gj-logo-link,
@@ -58,6 +78,7 @@ body {
   border: 1px solid transparent;
   border-radius: 4px;
   transition: border-color 0.15s ease;
+  flex-shrink: 0;
 }
 
 .gj-brand {
@@ -104,6 +125,8 @@ body {
   border-radius: 3px;
   line-height: 1.15;
   display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: border-color 0.15s ease;
 }
 
@@ -117,6 +140,11 @@ body {
   font-size: 0.88rem;
   font-weight: 700;
   display: block;
+}
+
+button.gj-nav-box {
+  font: inherit;
+  cursor: pointer;
 }
 
 /* ==================== INTEGRATED SEARCH BAR ==================== */
@@ -187,16 +215,19 @@ body {
   z-index: 1020;
 }
 
+/* PC VIEW: allow mega-menu dropdowns to pop out below the bar */
 .gj-cat-strip {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  overflow: visible;
   gap: 2px;
   padding: 3px 0;
 }
 
 .gj-cat-item {
   position: relative;
+  flex-shrink: 0;
 }
 
 .gj-cat-link {
@@ -210,6 +241,7 @@ body {
   gap: 4px;
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
@@ -219,7 +251,7 @@ body {
   border-color: #fff;
 }
 
-/* Mega Dropdown for Sub-Categories & Sub-Sub-Categories */
+/* Mega Dropdown (hidden until hovered on PC) */
 .gj-mega-dropdown {
   display: none;
   position: absolute;
@@ -236,8 +268,8 @@ body {
   z-index: 1050;
 }
 
-.gj-cat-item:hover .gj-mega-dropdown,
-.gj-cat-item:focus-within .gj-mega-dropdown {
+.gj-cat-item:hover > .gj-mega-dropdown,
+.gj-cat-item:focus-within > .gj-mega-dropdown {
   display: block;
 }
 
@@ -268,11 +300,31 @@ body {
   text-decoration: underline;
 }
 
-/* Cart Counter Badge */
+/* ==================== CART COUNTER BADGE ==================== */
+
+.gj-cart-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 6px;
+}
+
 .gj-cart-count {
-  color: var(--amz-orange);
+  position: absolute;
+  top: -3px;
+  right: 0;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--amz-orange-hover);
+  color: var(--amz-navy-dark);
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 0.74rem;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--amz-navy-dark);
 }
 
 /* ==================== CARDS, PRODUCT TITLES & BUTTONS ==================== */
@@ -361,56 +413,7 @@ body {
   z-index: 10;
 }
 
-/* ==================== FOOTER ==================== */
-
-.gj-back-top {
-  background-color: var(--amz-navy-footer);
-  color: #fff;
-  text-align: center;
-  padding: 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  display: block;
-  transition: background-color 0.15s ease;
-}
-
-.gj-back-top:hover {
-  background-color: #485769;
-  color: #fff;
-}
-
-footer.gj-footer {
-  background-color: var(--amz-navy-sub);
-  color: #dddddd;
-}
-
-.gj-footer-bottom {
-  background-color: var(--amz-navy-dark);
-  color: #cccccc;
-}
-
-/* ==================== RESPONSIVE ADJUSTMENTS ==================== */
-
-@media (max-width: 767.98px) {
-  .gj-hero-banner {
-    padding: 40px 0 85px;
-  }
-
-  .gj-hero-overlap {
-    margin-top: -55px;
-  }
-
-  .gj-mega-dropdown {
-    position: static;
-    max-width: 100%;
-    box-shadow: none;
-    border-radius: 4px;
-    margin-top: 4px;
-  }
-}
-/* ==================== NEW: ORDER PROGRESS STEPS (track_order.html) ==================== */
+/* ==================== ORDER PROGRESS STEPS (track_order.html) ==================== */
 
 .gj-steps {
   gap: 0;
@@ -466,12 +469,37 @@ footer.gj-footer {
   font-weight: 700;
 }
 
-/* ==================== NEW: BUTTONS STYLED AS NAV BOXES + FOCUS VISIBILITY ==================== */
+/* ==================== FOOTER ==================== */
 
-button.gj-nav-box {
-  font: inherit;
+.gj-back-top {
+  background-color: var(--amz-navy-footer);
+  color: #fff;
+  text-align: center;
+  padding: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  display: block;
+  transition: background-color 0.15s ease;
 }
+
+.gj-back-top:hover {
+  background-color: #485769;
+  color: #fff;
+}
+
+footer.gj-footer {
+  background-color: var(--amz-navy-sub);
+  color: #dddddd;
+}
+
+.gj-footer-bottom {
+  background-color: var(--amz-navy-dark);
+  color: #cccccc;
+}
+
+/* ==================== ACCESSIBILITY ==================== */
 
 a:focus-visible,
 button:focus-visible,
@@ -483,33 +511,137 @@ textarea:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .gj-card, .btn-gj-yellow, .btn-gj-orange { transition: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  .gj-card,
+  .btn-gj-yellow,
+  .btn-gj-orange {
+    transition: none;
+  }
 }
 
+/* ==================== PHONE VIEW (< 768px) ==================== */
 
-/* Cart Counter Badge */
-.gj-cart-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-right: 6px;
-}
+@media (max-width: 767.98px) {
+  .gj-top-nav .container-fluid {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
 
-.gj-cart-count {
-  position: absolute;
-  top: -3px;
-  right: 0;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background-color: var(--amz-orange-hover);
-  color: var(--amz-navy-dark);
-  font-weight: 800;
-  font-size: 0.74rem;
-  line-height: 19px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--amz-navy-dark);
+  .gj-header-row {
+    flex-wrap: wrap;
+  }
+
+  .gj-logo-link {
+    order: 1;
+    padding: 2px 4px;
+    gap: 5px;
+  }
+
+  .gj-logo-icon,
+  .gj-logo-link svg:first-child {
+    width: 30px;
+    height: 30px;
+  }
+
+  .gj-logo-main {
+    font-size: 1.08rem;
+  }
+
+  .gj-logo-wordmark svg {
+    display: none;
+  }
+
+  .gj-header-actions {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .gj-nav-box {
+    padding: 4px 6px;
+  }
+
+  .gj-nav-small {
+    font-size: 0.65rem;
+  }
+
+  .gj-nav-bold {
+    font-size: 0.82rem;
+  }
+
+  .gj-search-form {
+    order: 3;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .gj-search-input {
+    font-size: 0.88rem;
+    padding: 7px 10px;
+  }
+
+  .gj-search-btn {
+    padding: 0 14px;
+  }
+
+  /* Swipeable category bar on phones; dropdowns disabled in favor of All drawer */
+  .gj-cat-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .gj-cat-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gj-mega-dropdown {
+    display: none !important;
+  }
+
+  .gj-hero-banner {
+    padding: 28px 10px 60px;
+    text-align: center;
+  }
+
+  .gj-hero-banner h1 {
+    font-size: 1.55rem;
+  }
+
+  .gj-hero-banner .lead {
+    font-size: 0.92rem;
+    margin-bottom: 1rem !important;
+  }
+
+  .gj-hero-banner .d-flex {
+    justify-content: center;
+  }
+
+  .gj-hero-overlap {
+    margin-top: -42px;
+  }
+
+  .gj-hero-overlap a[style*="height: 170px"] {
+    height: 120px !important;
+  }
+
+  .gj-card {
+    padding: 10px !important;
+  }
+
+  .gj-product-title {
+    font-size: 0.82rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal !important;
+  }
+
+  .table-responsive table {
+    font-size: 0.8rem;
+  }
 }
